@@ -122,6 +122,7 @@ select.inp{cursor:pointer}
 .editorArea{flex:1;display:flex;min-height:0;position:relative;background:var(--panel2)}
 #gutter{flex:none;min-width:46px;padding:12px 8px 12px 13px;text-align:right;color:#4c4c58;font-family:var(--mono);font-size:13.5px;line-height:1.45;overflow:hidden;user-select:none;background:var(--panel);border-right:1px solid var(--line);white-space:pre}
 #edWrap{position:relative;flex:1;min-width:0}
+#curLine{position:absolute;left:0;right:0;top:0;height:19.5px;background:rgba(255,255,255,0.05);pointer-events:none;z-index:0}
 #hl,#codeInput{position:absolute;inset:0;padding:12px 14px;font-family:var(--mono);font-size:13.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word;overflow-y:auto;overflow-x:hidden;tab-size:4}
 #hl{pointer-events:none;color:var(--text)}
 #codeInput{background:transparent;color:transparent;caret-color:var(--red2);border:0;outline:0;resize:none}
@@ -133,6 +134,8 @@ select.inp{cursor:pointer}
 .acItem span{color:var(--dim);font-size:10.5px}
 .acItem.on,.acItem:hover{background:var(--red);color:#fff}
 .acItem.on span,.acItem:hover span{color:#ffd7dd}
+.modRow{display:flex;align-items:center;gap:6px;padding:5px 7px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:12px}
+.modRow span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .statusBar{display:flex;gap:16px;align-items:center;padding:5px 13px;font-size:11.8px;color:var(--dim);border-top:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
 .statusBar b{color:var(--text);font-weight:600}
 .searchBar{display:none;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap;align-items:center}
@@ -404,6 +407,7 @@ window.addEventListener("unhandledrejection", function (e) { window.__BLerrs.pus
       <div class="editorArea">
         <div id="gutter">1</div>
         <div id="edWrap">
+          <div id="curLine"></div>
           <pre id="hl"></pre>
           <textarea id="codeInput" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
           <div id="acBox"></div>
@@ -433,16 +437,20 @@ window.addEventListener("unhandledrejection", function (e) { window.__BLerrs.pus
   <div class="stToolbar">
     <span class="chip on" data-mode="object">Объект</span>
     <span class="chip" data-mode="edit">Редактор</span>
+    <span class="chip" data-mode="sculpt">Скульпт</span>
     <span class="chip" data-submode="vertex" id="subV" style="display:none">Вершины</span>
+    <span class="chip" data-submode="edge" id="subE" style="display:none">Рёбра</span>
     <span class="chip" data-submode="face" id="subF" style="display:none">Грани</span>
     <span class="sep"></span>
     <button class="btn sm" id="btnExtrude" title="Выдавить выбранную грань">Extrude</button>
     <button class="btn sm" id="btnSubdiv">Подразделить</button>
     <button class="btn sm" id="btnSmooth">Сгладить</button>
     <button class="btn sm" id="btnMirror">Зеркало X</button>
+    <button class="btn sm" id="btnInset" title="Вставить контур в выбранную грань">Inset</button>
     <span class="sep"></span>
     <button class="btn sm" id="btnDup">Дублировать</button>
     <button class="btn sm" id="btnMerge" title="Слить все объекты в один">Объединить всё</button>
+    <button class="btn sm" id="btnSplit" title="Разделить на связные части">Разделить</button>
     <button class="btn sm" id="btnDelObj">✕ Удалить</button>
     <span class="sep"></span>
     <button class="btn sm" id="btnUndo">⟲ Отмена</button>
@@ -462,6 +470,18 @@ window.addEventListener("unhandledrejection", function (e) { window.__BLerrs.pus
     <button class="btn sm" id="btnResetCam">Сброс камеры</button>
     <label class="mini"><input type="checkbox" id="chkOrtho"> орто</label>
     <label class="mini"><input type="checkbox" id="chkWire" checked> сетка рёбер</label>
+    <label class="mini"><input type="checkbox" id="chkShadow" checked> тени</label>
+    <label class="mini"><input type="checkbox" id="chkGizmo" checked> гизмо</label>
+    <label class="mini"><input type="checkbox" id="chkSnap"> привязка 0.5</label>
+    <label class="mini">фокус <input type="range" id="focalRange" min="400" max="1100" value="640" style="width:80px;vertical-align:middle"> <span class="num" id="focalVal" style="width:36px;text-align:center">640</span></label>
+  </div>
+  <div class="stToolbar" id="sculptBar" style="display:none">
+    <span class="muted" style="font-size:11.5px">КИСТЬ:</span>
+    <span class="chip on" data-brush="pull">Вытянуть</span>
+    <span class="chip" data-brush="push">Вдавить</span>
+    <span class="chip" data-brush="smooth">Сгладить</span>
+    <label class="mini">радиус <input type="range" id="scR" min="15" max="300" value="90" style="width:90px;vertical-align:middle"> <span class="num" id="scRv" style="width:34px;text-align:center">90</span></label>
+    <label class="mini">сила <input type="range" id="scS" min="5" max="100" value="50" style="width:90px;vertical-align:middle"> <span class="num" id="scSv" style="width:34px;text-align:center">50</span></label>
   </div>
   <div class="stBody">
     <div class="viewport">
@@ -483,6 +503,7 @@ window.addEventListener("unhandledrejection", function (e) { window.__BLerrs.pus
         <div class="propRow"><label>Масштаб</label><div class="triRow">
           <input class="num" id="tsx" type="number" step="0.1" min="0.05"><input class="num" id="tsy" type="number" step="0.1" min="0.05"><input class="num" id="tsz" type="number" step="0.1" min="0.05"></div></div>
         <div class="propRow"><label>Имя</label><input class="num" id="objName" style="width:100%;text-align:left;padding-left:9px"></div>
+        <div class="propRow"><label>Родитель</label><select class="num" id="parSel" style="width:100%;text-align:left;padding-left:9px"></select></div>
       </div>
       <div class="panelBox">
         <h3>Материал</h3>
@@ -490,6 +511,15 @@ window.addEventListener("unhandledrejection", function (e) { window.__BLerrs.pus
           <span class="muted" id="matHex" style="font-family:var(--mono)"></span></div>
         <div class="propRow"><label>Шершавость</label><input type="range" id="matRough" min="0" max="100" value="55"><span class="num" id="matRoughV" style="width:38px;text-align:center">55</span></div>
         <div class="propRow"><label>Металл</label><input type="range" id="matMetal" min="0" max="100" value="15"><span class="num" id="matMetalV" style="width:38px;text-align:center">15</span></div>
+      </div>
+      <div class="panelBox">
+        <h3>Модификаторы</h3>
+        <div id="modList"></div>
+        <div class="propRow"><select class="num" id="modSel" style="flex:1;text-align:left;padding-left:9px">
+          <option value="subdiv">Подразбиение</option>
+          <option value="smooth">Сглаживание</option>
+          <option value="mirror">Зеркало X</option>
+        </select><button class="btn" id="btnModAdd">+ добавить</button></div>
       </div>
       <div class="panelBox">
         <h3>Свет <button class="btn" id="btnAddPoint">+ точечный</button></h3>
@@ -531,6 +561,8 @@ window.addEventListener("unhandledrejection", function (e) { window.__BLerrs.pus
       <span class="chip" data-q="напиши класс на python">класс Python</span>
       <span class="chip" data-q="создай куб красный">куб в сцену</span>
       <span class="chip" data-q="башня из 5 кубов">башня из кубов</span>
+      <span class="chip" data-q="сделай дом из зелёных кубов">дом в сцену</span>
+      <span class="chip" data-q="кольцо из 8 жёлтых сфер">кольцо из сфер</span>
       <span class="chip" data-q="как исправить ReferenceError">разбор ошибки</span>
       <span class="chip" data-q="советы по оптимизации проекта">оптимизация</span>
     </div>
@@ -882,6 +914,15 @@ var L = window.__BL_LANG, highlight = L.highlight, LANGS = L.LANGS, KWALL = L.KW
 /* ================= BLOOD · редактор: файлы, вкладки, поиск ================= */
 var ED = { files: {}, tabs: [], active: null };
 var codeInput = $("#codeInput"), hl = $("#hl"), gutter = $("#gutter"), acBox = $("#acBox");
+var curLine = $("#curLine");
+function updateCurLine() {
+  if (!curLine) return;
+  if (!ED.active) { curLine.style.display = "none"; return; }
+  var p = codeInput.selectionStart;
+  var lineIdx = codeInput.value.slice(0, p).split("\n").length - 1;
+  curLine.style.transform = "translateY(" + (lineIdx * 19.5 - codeInput.scrollTop) + "px)";
+  curLine.style.display = "block";
+}
 function refreshEditor() {
   var code = ED.active ? (ED.files[ED.active] || "") : "";
   var lang = ED.active ? C.langOf(ED.active) : "javascript";
@@ -904,6 +945,7 @@ function updateStatusPos() {
 function syncScroll() {
   hl.scrollTop = codeInput.scrollTop;
   gutter.scrollTop = codeInput.scrollTop;
+  updateCurLine();
 }
 function markDirty() {
   $$("#tabs .tab").forEach(function (t) {
@@ -923,8 +965,8 @@ codeInput.addEventListener("input", function () {
   syncScroll();
   autocomplete();
 });
-codeInput.addEventListener("keyup", updateStatusPos);
-codeInput.addEventListener("click", function () { updateStatusPos(); acBox.style.display = "none"; });
+codeInput.addEventListener("keyup", function () { updateStatusPos(); updateCurLine(); });
+codeInput.addEventListener("click", function () { updateStatusPos(); updateCurLine(); acBox.style.display = "none"; });
 codeInput.addEventListener("keydown", function (e) {
   if (acBox.style.display === "block") {
     var items = $$(".acItem", acBox), cur = $(".acItem.on", acBox), idx = items.indexOf(cur);
@@ -933,12 +975,132 @@ codeInput.addEventListener("keydown", function (e) {
     if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); if (cur) applyAc(cur.getAttribute("data-w")); return; }
     if (e.key === "Escape") { acBox.style.display = "none"; return; }
   }
+  if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    var vE = codeInput.value, sE = codeInput.selectionStart;
+    var lsE = vE.lastIndexOf("\n", sE - 1) + 1;
+    var lineE = vE.slice(lsE, sE);
+    var indE = (/^[ \t]*/.exec(lineE) || [""])[0];
+    var openE = /[{([]\s*$/.test(lineE.replace(/\s+$/, ""));
+    var insE = "\n" + indE + (openE ? "    " : "");
+    codeInput.value = vE.slice(0, sE) + insE + vE.slice(codeInput.selectionEnd);
+    codeInput.selectionStart = codeInput.selectionEnd = sE + insE.length;
+    codeInput.dispatchEvent(new Event("input"));
+    return;
+  }
+  var PAIRS = { "(": ")", "[": "]", "{": "}", "\"": "\"", "'": "'" };
+  if (PAIRS[e.key] && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    var vB = codeInput.value, sB = codeInput.selectionStart, eB = codeInput.selectionEnd;
+    var selB = vB.slice(sB, eB);
+    codeInput.value = vB.slice(0, sB) + e.key + selB + PAIRS[e.key] + vB.slice(eB);
+    codeInput.selectionStart = sB + 1;
+    codeInput.selectionEnd = sB + 1 + selB.length;
+    codeInput.dispatchEvent(new Event("input"));
+    return;
+  }
   if (e.key === "Tab") {
     e.preventDefault();
-    var s = codeInput.selectionStart, epos = codeInput.selectionEnd;
-    codeInput.value = codeInput.value.slice(0, s) + "    " + codeInput.value.slice(epos);
-    codeInput.selectionStart = codeInput.selectionEnd = s + 4;
+    var v = codeInput.value, s = codeInput.selectionStart, epos = codeInput.selectionEnd;
+    if (e.shiftKey) {
+      var lsT = v.lastIndexOf("\n", s - 1) + 1;
+      var leT = v.indexOf("\n", epos); if (leT < 0) leT = v.length;
+      var blkT = v.slice(lsT, leT).split("\n").map(function (l) { return l.replace(/^ {1,4}/, ""); });
+      codeInput.value = v.slice(0, lsT) + blkT.join("\n") + v.slice(leT);
+      codeInput.selectionStart = lsT;
+      codeInput.selectionEnd = lsT + blkT.join("\n").length;
+    } else if (s !== epos && v.slice(s, epos).indexOf("\n") >= 0) {
+      var lsT2 = v.lastIndexOf("\n", s - 1) + 1;
+      var leT2 = v.indexOf("\n", epos); if (leT2 < 0) leT2 = v.length;
+      var blkT2 = v.slice(lsT2, leT2).split("\n").map(function (l) { return "    " + l; });
+      codeInput.value = v.slice(0, lsT2) + blkT2.join("\n") + v.slice(leT2);
+      codeInput.selectionStart = lsT2;
+      codeInput.selectionEnd = lsT2 + blkT2.join("\n").length;
+    } else {
+      codeInput.value = v.slice(0, s) + "    " + v.slice(epos);
+      codeInput.selectionStart = codeInput.selectionEnd = s + 4;
+    }
     codeInput.dispatchEvent(new Event("input"));
+    return;
+  }
+  if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+    e.preventDefault();
+    var vA = codeInput.value, sA = codeInput.selectionStart, eA = codeInput.selectionEnd;
+    var lsA = vA.lastIndexOf("\n", sA - 1) + 1;
+    var leA = vA.indexOf("\n", eA); if (leA < 0) leA = vA.length;
+    var segA = vA.slice(lsA, leA);
+    if (e.key === "ArrowUp") {
+      if (lsA === 0) return;
+      var psA = vA.lastIndexOf("\n", lsA - 2) + 1;
+      var prevA = vA.slice(psA, lsA - 1);
+      codeInput.value = vA.slice(0, psA) + segA + "\n" + prevA + vA.slice(leA);
+      codeInput.selectionStart = codeInput.selectionEnd = psA + segA.length;
+    } else {
+      if (leA >= vA.length) return;
+      var neA = vA.indexOf("\n", leA + 1); if (neA < 0) neA = vA.length;
+      var nxtA = vA.slice(leA + 1, neA);
+      codeInput.value = vA.slice(0, lsA) + nxtA + "\n" + segA + vA.slice(neA);
+      codeInput.selectionStart = codeInput.selectionEnd = lsA + nxtA.length + 1;
+    }
+    codeInput.dispatchEvent(new Event("input"));
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === "/") {
+    e.preventDefault();
+    var langC = ED.active ? C.langOf(ED.active) : "javascript";
+    var LC = (LANGS[langC] || {}).line;
+    if (!LC) { toast("Для этого языка нет строчного комментария"); return; }
+    var vC = codeInput.value, sC = codeInput.selectionStart, eC = codeInput.selectionEnd;
+    var lsC = vC.lastIndexOf("\n", sC - 1) + 1;
+    var leC = vC.indexOf("\n", eC); if (leC < 0) leC = vC.length;
+    var blkC = vC.slice(lsC, leC).split("\n");
+    var allC = blkC.every(function (l) { return !l.trim() || l.trimStart().indexOf(LC) === 0; });
+    blkC = blkC.map(function (l) {
+      if (!l.trim()) return l;
+      if (allC) {
+        var iC = l.indexOf(LC);
+        return l.slice(0, iC) + l.slice(iC + LC.length).replace(/^ /, "");
+      }
+      return l.replace(/^(\s*)/, "$1" + LC + " ");
+    });
+    var joined = blkC.join("\n");
+    codeInput.value = vC.slice(0, lsC) + joined + vC.slice(leC);
+    codeInput.selectionStart = lsC;
+    codeInput.selectionEnd = lsC + joined.length;
+    codeInput.dispatchEvent(new Event("input"));
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "d") {
+    e.preventDefault();
+    var vD = codeInput.value, sD = codeInput.selectionStart, eD = codeInput.selectionEnd;
+    var lsD = vD.lastIndexOf("\n", sD - 1) + 1;
+    var leD = vD.indexOf("\n", eD); if (leD < 0) leD = vD.length;
+    var segD = vD.slice(lsD, leD);
+    codeInput.value = vD.slice(0, leD) + "\n" + segD + vD.slice(leD);
+    codeInput.selectionStart = codeInput.selectionEnd = leD + 1 + segD.length;
+    codeInput.dispatchEvent(new Event("input"));
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "g") {
+    e.preventDefault();
+    C.modal('<h3>Перейти к строке</h3><input class="inp" id="mLine" type="number" min="1" style="width:100%">' +
+      '<div class="rowBtns"><button class="btn" data-close>Отмена</button><button class="btn red" id="mGo">Перейти</button></div>',
+      function (box) {
+        box.querySelector("#mGo").addEventListener("click", function () {
+          var n = parseInt(box.querySelector("#mLine").value, 10);
+          if (n >= 1) {
+            var linesG = codeInput.value.split("\n"), posG = 0;
+            for (var iG = 0; iG < Math.min(n - 1, linesG.length); iG++) posG += linesG[iG].length + 1;
+            codeInput.focus();
+            codeInput.selectionStart = codeInput.selectionEnd = posG;
+            updateCurLine(); updateStatusPos();
+          }
+          C.closeModal();
+        });
+        var inpG = box.querySelector("#mLine");
+        if (inpG) inpG.focus();
+      });
+    return;
   }
   if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); if (window.__BLOOD_SAVE) window.__BLOOD_SAVE(false); }
   if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); if (window.__BLOOD_RUN) window.__BLOOD_RUN(); }
@@ -1179,7 +1341,8 @@ $("#btnDownload").addEventListener("click", function () {
   if (!ED.active) { toast("Нет активного файла"); return; }
   C.download(ED.active, ED.files[ED.active], "text/plain");
 });
-window.__BL_ED = { ED: ED, refreshEditor: refreshEditor, refreshTree: refreshTree, renderTabs: renderTabs, openFile: openFile, uniqueName: uniqueName, markDirty: markDirty };
+window.__BL_ED = { ED: ED, refreshEditor: refreshEditor, refreshTree: refreshTree, renderTabs: renderTabs, openFile: openFile, uniqueName: uniqueName, markDirty: markDirty,
+  getSelection: function () { return codeInput.value.slice(codeInput.selectionStart, codeInput.selectionEnd); }, updateCurLine: updateCurLine };
 })();
 </script>
 <script>
@@ -1560,11 +1723,100 @@ function mirrorXMesh(mesh) {
     mesh.faces.push(nf);
   }
 }
+/* ---------- BLOOD v2 · Inset, разделение, модификаторы ---------- */
+function insetFace(mesh, fi, factor) {
+  var f = mesh.faces[fi];
+  if (!f || f.length < 3) return false;
+  var ctr = faceCenter(mesh.verts, f);
+  var map = {}, i;
+  for (i = 0; i < f.length; i++) {
+    var v = mesh.verts[f[i]];
+    mesh.verts.push([
+      ctr[0] + (v[0] - ctr[0]) * factor,
+      ctr[1] + (v[1] - ctr[1]) * factor,
+      ctr[2] + (v[2] - ctr[2]) * factor
+    ]);
+    map[f[i]] = mesh.verts.length - 1;
+  }
+  for (i = 0; i < f.length; i++) {
+    var a = f[i], b = f[(i + 1) % f.length];
+    mesh.faces.push([a, b, map[b], map[a]]);
+  }
+  var nf = [];
+  for (i = 0; i < f.length; i++) nf.push(map[f[i]]);
+  mesh.faces[fi] = nf;
+  return true;
+}
+function separateParts(mesh) {
+  var n = mesh.faces.length, labels = [], stack = [], parts = [], i;
+  var adj = {};
+  function key(a, b) { return a < b ? a + "_" + b : b + "_" + a; }
+  for (i = 0; i < n; i++) labels.push(-1);
+  for (i = 0; i < n; i++) {
+    var f0 = mesh.faces[i];
+    for (var j = 0; j < f0.length; j++) {
+      var k0 = key(f0[j], f0[(j + 1) % f0.length]);
+      (adj[k0] = adj[k0] || []).push(i);
+    }
+  }
+  for (i = 0; i < n; i++) {
+    if (labels[i] >= 0) continue;
+    var id = parts.length;
+    labels[i] = id; stack = [i];
+    var faceSet = [];
+    while (stack.length) {
+      var fi = stack.pop();
+      faceSet.push(fi);
+      var f2 = mesh.faces[fi];
+      for (var j2 = 0; j2 < f2.length; j2++) {
+        var nb = adj[key(f2[j2], f2[(j2 + 1) % f2.length])] || [];
+        for (var q = 0; q < nb.length; q++) if (labels[nb[q]] < 0) { labels[nb[q]] = id; stack.push(nb[q]); }
+      }
+    }
+    parts.push(faceSet);
+  }
+  if (parts.length < 2) return null;
+  function extract(set) {
+    var vm = {}, vs = [], fs = [];
+    set.forEach(function (fi2) {
+      var f3 = mesh.faces[fi2], mf = [];
+      f3.forEach(function (vi) {
+        if (vm[vi] === undefined) { vm[vi] = vs.length; vs.push(mesh.verts[vi].slice()); }
+        mf.push(vm[vi]);
+      });
+      fs.push(mf);
+    });
+    return { verts: vs, faces: fs };
+  }
+  var keep = extract(parts[0]);
+  var out = [];
+  for (var p = 1; p < parts.length; p++) out.push(extract(parts[p]));
+  mesh.verts = keep.verts; mesh.faces = keep.faces;
+  return out;
+}
+function effMesh(o) {
+  var mods = o.modifiers || [];
+  if (!mods || !mods.length) return { verts: o.verts, faces: o.faces };
+  var tmp = { verts: o.verts.map(function (v) { return v.slice(); }), faces: o.faces.map(function (f) { return f.slice(); }) };
+  for (var i = 0; i < mods.length; i++) {
+    var m = mods[i];
+    if (m.type === "subdiv") {
+      var lv = Math.max(1, Math.min(3, m.levels || 1));
+      for (var q = 0; q < lv; q++) { if (tmp.faces.length > 20000) break; subdivideMesh(tmp); }
+    } else if (m.type === "smooth") {
+      smoothMesh(tmp, Math.max(1, Math.min(5, m.levels || 1)));
+    } else if (m.type === "mirror") {
+      mirrorXMesh(tmp);
+    }
+  }
+  return tmp;
+}
 window.__BL_GEO = { vAdd: vAdd, vSub: vSub, vScale: vScale, vDot: vDot, vCross: vCross, vLen: vLen, vNorm: vNorm,
   rotXYZ: rotXYZ, faceNormal: faceNormal, faceCenter: faceCenter,
   makeCube: makeCube, makeSphere: makeSphere, makeCylinder: makeCylinder, makeCone: makeCone,
   makeTorus: makeTorus, makePlane: makePlane, makePrism: makePrism,
-  subdivideMesh: subdivideMesh, smoothMesh: smoothMesh, mirrorXMesh: mirrorXMesh };
+  subdivideMesh: subdivideMesh, smoothMesh: smoothMesh, mirrorXMesh: mirrorXMesh,
+  insetFace: insetFace, separateParts: separateParts, effMesh: effMesh };
 })();
 </script>
 <script>
@@ -1574,10 +1826,12 @@ var C = window.__BL_CORE, $ = C.$, $$ = C.$$, esc = C.esc, toast = C.toast, clam
 var G = window.__BL_GEO;
 /* ================= BLOOD · 3D: сцена, камера, рендер ================= */
 var ST = {
-  mode: "object",          // object | edit
-  submode: "vertex",       // vertex | face
+  mode: "object",          // object | edit | sculpt
+  submode: "vertex",       // vertex | face | edge
   selObj: null,            // id
-  selFace: -1, selVert: -1,
+  selFace: -1, selVert: -1, selEdge: null,
+  focal: 640,
+  sculpt: { brush: "pull", radius: 0.9, strength: 0.5 },
   dirty: true,
   objects: [],
   lights: [ { id: "l1", type: "dir", dir: [-0.55, -1, -0.4], color: [1, 1, 1], intensity: 0.95 } ],
@@ -1609,6 +1863,21 @@ function objMatrix(o) {
 function invRot(p, o) {
   return G.rotXYZ(p, -o.rot[0], -o.rot[2], -o.rot[1]);
 }
+/* мировая матрица с учётом родителя (иерархия) */
+function worldMatrix(o) {
+  var chain = [o], cur = o, guard = 0;
+  while (cur.parent && guard++ < 16) {
+    var par = null;
+    for (var i = 0; i < ST.objects.length; i++) if (ST.objects[i].id === cur.parent) { par = ST.objects[i]; break; }
+    if (!par || par === cur) break;
+    chain.push(par); cur = par;
+  }
+  return function (p) {
+    var q = p;
+    for (var i = chain.length - 1; i >= 0; i--) q = objMatrix(chain[i])(q);
+    return q;
+  };
+}
 function camBasis() {
   var cy = Math.cos(ST.cam.yaw), sy = Math.sin(ST.cam.yaw);
   var cp = Math.cos(ST.cam.pitch), sp = Math.sin(ST.cam.pitch);
@@ -1631,7 +1900,7 @@ var focal = 640;
 function project(p) {
   var c = toCam(p);
   if (c[2] < 0.35) return null;
-  var f = ST.cam.ortho ? 110 : focal;
+  var f = ST.cam.ortho ? 110 : (ST.focal || focal);
   var px = HW / 2 + (c[0] * f) / c[2];
   var py = HH / 2 - (c[1] * f) / c[2];
   return { x: px, y: py, d: c[2] };
@@ -1700,18 +1969,24 @@ function render() {
   ctx.fillRect(0, 0, HW, HH);
   drawGrid();
   screenFaces.length = 0;
-  var list = [], oi, fi;
+  var list = [], shadowPolys = [], oi, fi;
+  var dirL = null;
+  if (C.S.settings.shadows) {
+    for (var li = 0; li < ST.lights.length; li++) if (ST.lights[li].type === "dir") { dirL = ST.lights[li]; break; }
+  }
+  var ld = (dirL && dirL.dir[1] < -0.05) ? G.vNorm(dirL.dir) : null;
   for (oi = 0; oi < ST.objects.length; oi++) {
     var o = ST.objects[oi];
     if (!o.visible) continue;
-    var T = objMatrix(o);
+    var T = worldMatrix(o);
+    var em = G.effMesh(o);
     var wv = [], i;
-    for (i = 0; i < o.verts.length; i++) wv.push(T(o.verts[i]));
+    for (i = 0; i < em.verts.length; i++) wv.push(T(em.verts[i]));
     var pv = [];
     for (i = 0; i < wv.length; i++) pv.push(project(wv[i]));
     var base = o.mat.color;
-    for (fi = 0; fi < o.faces.length; fi++) {
-      var f = o.faces[fi];
+    for (fi = 0; fi < em.faces.length; fi++) {
+      var f = em.faces[fi];
       var n = G.faceNormal(wv, f);
       var ctr = G.faceCenter(wv, f);
       var depth = 0, okPoly = true;
@@ -1726,9 +2001,32 @@ function render() {
       var viewDir = G.vNorm(G.vSub(ST.cam.target, ctr));
       var col = shadeColor(base, n, viewDir, o.mat, ctr);
       list.push({ o: o, fi: fi, poly: poly, depth: depth, col: col, n: n, ctr: ctr });
+      if (ld) {
+        var sp = [], ok3 = true, dsum = 0;
+        for (i = 0; i < f.length; i++) {
+          var w = wv[f[i]];
+          if (w[1] <= 0.02) { ok3 = false; break; }
+          var t3 = w[1] / (-ld[1]);
+          var pr3 = project([w[0] + ld[0] * t3, 0.001, w[2] + ld[2] * t3]);
+          if (!pr3) { ok3 = false; break; }
+          sp.push(pr3); dsum += pr3.d;
+        }
+        if (ok3 && sp.length >= 3) shadowPolys.push({ poly: sp, depth: dsum / sp.length });
+      }
     }
   }
   list.sort(function (a, b) { return b.depth - a.depth; });
+  if (shadowPolys.length) {
+    ctx.fillStyle = "rgba(0,0,0,0.20)";
+    for (oi = 0; oi < shadowPolys.length; oi++) {
+      var SP = shadowPolys[oi].poly, q;
+      ctx.beginPath();
+      ctx.moveTo(SP[0].x, SP[0].y);
+      for (q = 1; q < SP.length; q++) ctx.lineTo(SP[q].x, SP[q].y);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
   for (oi = 0; oi < list.length; oi++) {
     var F = list[oi], P = F.poly, j;
     ctx.beginPath();
@@ -1752,7 +2050,7 @@ function render() {
   /* оверлеи режима редактирования */
   var sel = getSel();
   if (ST.mode === "edit" && sel) {
-    var T2 = objMatrix(sel), k;
+    var T2 = worldMatrix(sel), k;
     for (k = 0; k < sel.faces.length; k++) {
       if (k === ST.selFace && ST.submode === "face") {
         var pf = sel.faces[k], poly2 = [], ok2 = true;
@@ -1771,20 +2069,31 @@ function render() {
         }
       }
     }
-    if (ST.submode === "vertex") {
+    if (ST.submode === "vertex" || ST.submode === "edge") {
       for (k = 0; k < sel.verts.length; k++) {
         var pv2 = project(T2(sel.verts[k]));
         if (!pv2) continue;
+        var isSelV = ST.submode === "vertex" && k === ST.selVert;
+        var isEndE = ST.submode === "edge" && ST.selEdge && (k === ST.selEdge[0] || k === ST.selEdge[1]);
         ctx.beginPath();
-        ctx.arc(pv2.x, pv2.y, k === ST.selVert ? 5.2 : 3, 0, 6.284);
-        ctx.fillStyle = k === ST.selVert ? "#ff2740" : "#ffd7dd";
+        ctx.arc(pv2.x, pv2.y, isSelV ? 5.2 : (isEndE ? 4.4 : (ST.submode === "edge" ? 2.2 : 3)), 0, 6.284);
+        ctx.fillStyle = (isSelV || isEndE) ? "#ff2740" : "#ffd7dd";
         ctx.fill();
         ctx.strokeStyle = "rgba(0,0,0,0.6)";
         ctx.lineWidth = 1;
         ctx.stroke();
       }
     }
+    if (ST.submode === "edge" && ST.selEdge && sel.verts[ST.selEdge[0]] && sel.verts[ST.selEdge[1]]) {
+      var pa = project(T2(sel.verts[ST.selEdge[0]])), pb = project(T2(sel.verts[ST.selEdge[1]]));
+      if (pa && pb) {
+        ctx.strokeStyle = "#ff2740";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
+      }
+    }
   }
+  if (typeof window.__BL_DRAW_EXTRA === "function") window.__BL_DRAW_EXTRA(ctx, HW, HH);
   updateStats();
 }
 function getSel() {
@@ -1807,6 +2116,7 @@ function loop() {
 }
 window.__BL_SCENE = { ST: ST, getSel: getSel, resizeCanvas: resizeCanvas, render: render, loop: loop,
   project: project, camBasis: camBasis, hexToRgb: hexToRgb, objMatrix: objMatrix, invRot: invRot,
+  worldMatrix: worldMatrix,
   screenFaces: screenFaces, toCam: toCam, focal: focal };
 })();
 </script>
@@ -1837,7 +2147,7 @@ function applySnap(s) {
   var d = JSON.parse(s);
   ST.objects = d.objects; ST.lights = d.lights; ST.ambient = d.ambient;
   if (!getSelById()) ST.selObj = ST.objects.length ? ST.objects[0].id : null;
-  ST.selFace = -1; ST.selVert = -1;
+  ST.selFace = -1; ST.selVert = -1; ST.selEdge = null;
   ST.dirty = true;
   if (window.__BL_UI) { window.__BL_UI.refreshOutliner(); window.__BL_UI.refreshProps(); window.__BL_UI.refreshLights(); }
 }
@@ -1858,6 +2168,33 @@ function pickFace(x, y) {
     if (pointInPoly(x, y, SC.screenFaces[i].poly)) return SC.screenFaces[i];
   }
   return null;
+}
+function segDist(px, py, ax, ay, bx, by) {
+  var dx = bx - ax, dy = by - ay;
+  var l2 = dx * dx + dy * dy;
+  var t = l2 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
+}
+function pickEdge(x, y) {
+  var o = getSelById();
+  if (!o) return null;
+  var T = SC.objMatrix(o), best = null, bd = 14;
+  var seen = {};
+  for (var i = 0; i < o.faces.length; i++) {
+    var f = o.faces[i];
+    for (var j = 0; j < f.length; j++) {
+      var a = f[j], b = f[(j + 1) % f.length];
+      var key = a < b ? a + "_" + b : b + "_" + a;
+      if (seen[key]) continue;
+      seen[key] = 1;
+      var pa = SC.project(T(o.verts[a])), pb = SC.project(T(o.verts[b]));
+      if (!pa || !pb) continue;
+      var d = segDist(x, y, pa.x, pa.y, pb.x, pb.y);
+      if (d < bd) { bd = d; best = [a, b]; }
+    }
+  }
+  return best;
 }
 function pickVertex(x, y) {
   var o = getSelById();
@@ -1886,6 +2223,21 @@ canvas.addEventListener("pointerdown", function (e) {
     dragState = { type: "pinch" };
     return;
   }
+  if (window.__BL_GIZMO && window.__BL_GIZMO.tryDown(x, y)) {
+    dragState = { type: "gizmo" };
+    return;
+  }
+  if (ST.mode === "edit" && ST.submode === "edge" && getSelById()) {
+    var ei = pickEdge(x, y);
+    if (ei) {
+      snapshot();
+      ST.selEdge = ei; ST.selVert = -1; ST.selFace = -1;
+      dragState = { type: "edge", e0: ei[0], e1: ei[1] };
+      if (window.__BL_UI) window.__BL_UI.setHint("ребро выбрано · тащи по экрану");
+      return;
+    }
+    ST.selEdge = null;
+  }
   if (ST.mode === "edit" && ST.submode === "vertex" && getSelById()) {
     var vi = pickVertex(x, y);
     if (vi >= 0) {
@@ -1910,6 +2262,18 @@ canvas.addEventListener("pointerdown", function (e) {
     ST.selFace = hit.fi;
     ST.dirty = true;
     if (window.__BL_UI) window.__BL_UI.setHint("грань №" + hit.fi + " выбрана · Extrude — выдавить");
+    return;
+  }
+  if (ST.mode === "sculpt") {
+    if (hit) {
+      ST.selObj = hit.o.id;
+      snapshot();
+      dragState = { type: "sculpt" };
+      if (window.__BL_SCULPT) window.__BL_SCULPT.stroke(x, y);
+      if (window.__BL_UI) window.__BL_UI.refreshOutliner();
+    } else {
+      dragState = { type: "orbit", x: x, y: y };
+    }
     return;
   }
   dragState = { type: (e.shiftKey || e.button === 2) ? "pan" : "orbit", x: x, y: y };
@@ -1944,13 +2308,41 @@ canvas.addEventListener("pointermove", function (e) {
     var o = getSelById();
     if (!o) return;
     var B2 = SC.camBasis();
-    var k2 = dragState.depth / SC.focal;
+    var k2 = dragState.depth / (SC.ST.focal || 640);
     o.pos = [
       dragState.startObj[0] + (B2.right[0] * dx - B2.up[0] * dy) * k2,
       dragState.startObj[1] + (B2.right[1] * dx - B2.up[1] * dy) * k2,
       dragState.startObj[2] + (B2.right[2] * dx - B2.up[2] * dy) * k2
     ];
+    if (document.getElementById("chkSnap") && document.getElementById("chkSnap").checked) {
+      o.pos = o.pos.map(function (vv) { return Math.round(vv * 2) / 2; });
+    }
     if (window.__BL_UI) window.__BL_UI.refreshProps();
+  } else if (dragState.type === "gizmo") {
+    if (window.__BL_GIZMO) window.__BL_GIZMO.move(dx, dy);
+  } else if (dragState.type === "sculpt") {
+    if (window.__BL_SCULPT) window.__BL_SCULPT.stroke(x, y);
+  } else if (dragState.type === "edge") {
+    var oE = getSelById();
+    if (!oE || dragState.e0 === undefined) return;
+    var wvE = SC.objMatrix(oE)(oE.verts[dragState.e0]);
+    var pcE = SC.project(wvE);
+    if (!pcE) return;
+    var B4 = SC.camBasis();
+    var k4 = pcE.d / (SC.ST.focal || 640);
+    var dW4 = [
+      (B4.right[0] * dx - B4.up[0] * dy) * k4,
+      (B4.right[1] * dx - B4.up[1] * dy) * k4,
+      (B4.right[2] * dx - B4.up[2] * dy) * k4
+    ];
+    var loc4 = SC.invRot(dW4, oE);
+    [dragState.e0, dragState.e1].forEach(function (vi4) {
+      oE.verts[vi4] = [
+        oE.verts[vi4][0] + loc4[0] / (oE.scale[0] || 1),
+        oE.verts[vi4][1] + loc4[1] / (oE.scale[1] || 1),
+        oE.verts[vi4][2] + loc4[2] / (oE.scale[2] || 1)
+      ];
+    });
   } else if (dragState.type === "vertex") {
     var o2 = getSelById();
     if (!o2 || dragState.vi < 0) return;
@@ -1958,7 +2350,7 @@ canvas.addEventListener("pointermove", function (e) {
     var pc = SC.project(wv);
     if (!pc) return;
     var B3 = SC.camBasis();
-    var k3 = pc.d / SC.focal;
+    var k3 = pc.d / (SC.ST.focal || 640);
     var dWorld = [
       (B3.right[0] * dx - B3.up[0] * dy) * k3,
       (B3.right[1] * dx - B3.up[1] * dy) * k3,
@@ -1974,9 +2366,10 @@ canvas.addEventListener("pointermove", function (e) {
 });
 function endPointer(e) {
   delete pointers[e.pointerId];
-  if (dragState && (dragState.type === "obj" || dragState.type === "vertex")) {
+  if (dragState && (dragState.type === "obj" || dragState.type === "vertex" || dragState.type === "edge" || dragState.type === "sculpt" || dragState.type === "gizmo")) {
     if (window.__BL_SAVEQ) window.__BL_SAVEQ();
   }
+  if (dragState && dragState.type === "gizmo" && window.__BL_GIZMO) window.__BL_GIZMO.up();
   if (!Object.keys(pointers).length) dragState = null;
 }
 canvas.addEventListener("pointerup", endPointer);
@@ -1997,7 +2390,7 @@ document.addEventListener("keydown", function (e) {
 });
 $("#btnUndo").addEventListener("click", undo);
 $("#btnRedo").addEventListener("click", redo);
-window.__BL_INT = { snapshot: snapshot, undo: undo, redo: redo, getSelById: getSelById, pickFace: pickFace, pointInPoly: pointInPoly };
+window.__BL_INT = { snapshot: snapshot, undo: undo, redo: redo, getSelById: getSelById, pickFace: pickFace, pointInPoly: pointInPoly, pickEdge: pickEdge, pickVertex: pickVertex };
 })();
 </script>
 <script>
@@ -2049,12 +2442,24 @@ $("#btnClearScene").addEventListener("click", function () {
       });
     });
 });
+function objDepth(o) {
+  var d = 0, cur = o, guard = 0;
+  while (cur.parent && guard++ < 16) {
+    var par = null;
+    for (var i = 0; i < ST.objects.length; i++) if (ST.objects[i].id === cur.parent) { par = ST.objects[i]; break; }
+    if (!par) break;
+    d++; cur = par;
+  }
+  return d;
+}
 function refreshOutliner() {
   var box = $("#outliner");
   if (!box) return;
   box.innerHTML = ST.objects.length ? ST.objects.map(function (o) {
-    return '<div class="objRow' + (o.id === ST.selObj ? " on" : "") + '" data-id="' + o.id + '">' +
-      "<span>" + esc(o.name) + "</span>" +
+    var dep = objDepth(o);
+    return '<div class="objRow' + (o.id === ST.selObj ? " on" : "") + '" data-id="' + o.id + '"' +
+      (dep ? ' style="padding-left:' + (6 + dep * 14) + 'px"' : "") + ">" +
+      "<span>" + (dep ? "↳ " : "") + esc(o.name) + "</span>" +
       '<span class="muted" style="font-size:10.5px">' + o.faces.length + "гр</span>" +
       '<span class="eye" data-eye="' + o.id + '">' + (o.visible ? "◉" : "◌") + "</span></div>";
   }).join("") : '<div class="emptyNote">сцена пуста — добавь объект сверху</div>';
@@ -2095,6 +2500,7 @@ function refreshProps() {
   $("#matRoughV").textContent = Math.round(o.mat.rough * 100);
   $("#matMetal").value = Math.round(o.mat.metal * 100);
   $("#matMetalV").textContent = Math.round(o.mat.metal * 100);
+  if (window.__BL_MODS) window.__BL_MODS.onSel();
 }
 function round2(v) { return Math.round(v * 100) / 100; }
 function rgbToHex(c) {
@@ -2145,18 +2551,22 @@ $$("[data-mode]").forEach(function (chip) {
     $$("[data-mode]").forEach(function (x) { x.classList.toggle("on", x === chip); });
     $("#subV").style.display = ST.mode === "edit" ? "" : "none";
     $("#subF").style.display = ST.mode === "edit" ? "" : "none";
-    setHint(ST.mode === "edit"
+    $("#subE").style.display = ST.mode === "edit" ? "" : "none";
+    $("#sculptBar").style.display = ST.mode === "sculpt" ? "flex" : "none";
+    if (window.__BL_MODS) window.__BL_MODS.hint();
+    else setHint(ST.mode === "edit"
       ? (ST.submode === "vertex" ? "кликни вершину и тащи · «Объект» — назад" : "кликни грань → Extrude выдавит её")
       : "ЛКМ — выбрать / тащить объект · пустое место — вращение камеры · колесо / щипок — зум · Shift+тащить — панорама");
-    ST.selFace = -1; ST.selVert = -1;
+    ST.selFace = -1; ST.selVert = -1; ST.selEdge = null;
   });
 });
 $$("[data-submode]").forEach(function (chip) {
   chip.addEventListener("click", function () {
     ST.submode = chip.getAttribute("data-submode");
     $$("[data-submode]").forEach(function (x) { x.classList.toggle("on", x === chip); });
-    ST.selVert = -1; ST.selFace = -1;
-    setHint(ST.submode === "vertex" ? "кликни вершину и тащи" : "кликни грань → Extrude выдавит её");
+    ST.selVert = -1; ST.selFace = -1; ST.selEdge = null;
+    setHint(ST.submode === "vertex" ? "кликни вершину и тащи"
+      : (ST.submode === "edge" ? "кликни ребро и тащи · Inset работает с гранями" : "кликни грань → Extrude выдавит её"));
   });
 });
 $("#subV").classList.add("on");
@@ -2344,8 +2754,9 @@ $("#chkWire").addEventListener("change", function () { C.S.settings.wire = this.
 /* ---------- экспорт ---------- */
 function worldMeshes() {
   return ST.objects.filter(function (o) { return o.visible; }).map(function (o) {
-    var T = SC.objMatrix(o);
-    return { name: o.name, verts: o.verts.map(T), faces: o.faces, mat: o.mat };
+    var T = SC.worldMatrix ? SC.worldMatrix(o) : SC.objMatrix(o);
+    var em = G.effMesh(o);
+    return { name: o.name, verts: em.verts.map(T), faces: em.faces, mat: o.mat };
   });
 }
 function exportOBJ() {
@@ -2501,6 +2912,7 @@ var AI_SNIP = {
     { k: ["таймер", "countdown", "обратн"], code: "function countdown(seconds, onTick, onEnd) {\n  let left = seconds;\n  const t = setInterval(() => {\n    onTick(left);\n    if (--left < 0) { clearInterval(t); onEnd(); }\n  }, 1000);\n}\n\ncountdown(3, s => console.log(\"осталось\", s), () => console.log(\"готово!\"));" },
     { k: ["парол"], code: "function genPassword(len = 12) {\n  const chars = \"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%\";\n  let out = \"\";\n  for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];\n  return out;\n}\n\nconsole.log(genPassword(16));" },
     { k: ["массив", "сортир"], code: "const nums = [5, 1, 9, 3, 7];\nnums.sort((a, b) => a - b);            // по возрастанию\nconsole.log(nums);                     // [1, 3, 5, 7, 9]\nconsole.log(nums.filter(n => n > 4)); // [5, 9, 7]" },
+    { k: ["запрос", "fetch", "async", "await", "api"], code: "async function load(url) {\n  try {\n    const r = await fetch(url);\n    if (!r.ok) throw new Error(\"HTTP \" + r.status);\n    const data = await r.json();\n    console.log(data);\n  } catch (e) {\n    console.error(\"Не вышло:\", e.message);\n  }\n}\n\nload(\"https://example.com/data.json\");" },
     { k: ["класс", "стек", "stack"], code: "class Stack {\n  constructor() { this.items = []; }\n  push(x) { this.items.push(x); return this; }\n  pop() { return this.items.pop(); }\n  get size() { return this.items.length; }\n}\n\nconst s = new Stack();\ns.push(1).push(2);\nconsole.log(s.pop(), s.size); // 2 1" }
   ],
   python: [
@@ -2514,19 +2926,24 @@ var AI_SNIP = {
   lua: [ { k: ["*"], code: "local function countdown(n)\n  while n > 0 do\n    print(\"осталось \" .. n)\n    n = n - 1\n  end\n  print(\"готово!\")\nend\n\ncountdown(3)" } ],
   sql: [ { k: ["*"], code: "CREATE TABLE users (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  email TEXT UNIQUE,\n  created_at TEXT DEFAULT (datetime('now'))\n);\n\nSELECT name, email FROM users\nWHERE created_at > date('now', '-30 days')\nORDER BY name ASC\nLIMIT 10;" } ],
   html: [ { k: ["*"], code: "<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Моя страница</title>\n</head>\n<body>\n  <h1>Привет, BLOOD!</h1>\n  <form onsubmit=\"event.preventDefault(); alert('Отправлено: ' + this.name.value)\">\n    <input name=\"name\" placeholder=\"Имя\">\n    <button>OK</button>\n  </form>\n</body>\n</html>" } ],
-  css: [ { k: ["*"], code: "/* центрирование на flex */\n.center {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  min-height: 100vh;\n}\n\n/* современная кнопка */\n.btn {\n  background: #e01030;\n  color: #fff;\n  border: 0;\n  padding: 12px 22px;\n  border-radius: 10px;\n  font-size: 16px;\n  cursor: pointer;\n  transition: transform .15s;\n}\n.btn:hover { transform: translateY(-2px); }" } ]
+  css: [ { k: ["*"], code: "/* центрирование на flex */\n.center {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  min-height: 100vh;\n}\n\n/* современная кнопка */\n.btn {\n  background: #e01030;\n  color: #fff;\n  border: 0;\n  padding: 12px 22px;\n  border-radius: 10px;\n  font-size: 16px;\n  cursor: pointer;\n  transition: transform .15s;\n}\n.btn:hover { transform: translateY(-2px); }"  } ],
+  typescript: [ { k: ["*"], code: "interface User {\n  name: string;\n  age: number;\n}\n\nfunction greet(u: User): string {\n  return `Привет, ${u.name}! Тебе ${u.age}`;\n}\n\nconsole.log(greet({ name: \"Аня\", age: 21 }));" } ],
+  php: [ { k: ["*"], code: "<?php\n$fruits = ['яблоко', 'банан', 'вишня'];\nforeach ($fruits as $i => $f) {\n  echo ($i + 1) . \". $f\\n\";\n}\n\nfunction sum(int ...$nums): int {\n  return array_sum($nums);\n}\necho sum(2, 3, 5);" } ]
 };
 var LANG_ALIAS = { js: "js", джаваскрипт: "js", javascript: "js", java: "java", ява: "java", python: "python", питон: "python", пайтон: "python",
-  "c++": "cpp", cpp: "cpp", "c#": "csharp", csharp: "csharp", lua: "lua", луа: "lua", sql: "sql", html: "html", css: "css" };
+  "c++": "cpp", cpp: "cpp", "c#": "csharp", csharp: "csharp", lua: "lua", луа: "lua", sql: "sql", html: "html", css: "css",
+  typescript: "typescript", "тайпскрипт": "typescript", ts: "typescript", php: "php", "пхп": "php" };
 var ERRORS = [
   { re: /is not defined|ReferenceError/i, msg: "ReferenceError: переменная не существует. Причины: опечатка в имени, объявление позже использования (let/const не поднимаются как var), другая область видимости. Проверь написание и порядок." },
   { re: /Unexpected (token|end)|SyntaxError/i, msg: "SyntaxError: код не разобрался. Чаще всего незакрытая скобка или кавычка, лишняя запятая. Нажми ▶ Запустить — консоль покажет суть; для не-JS языков работает проверка баланса скобок." },
   { re: /TypeError|Cannot read propert/i, msg: "TypeError: чтение свойства из null/undefined — объекта ещё нет. Добавь проверку if (obj && obj.prop) или optional chaining obj?.prop." },
   { re: /is not a function/i, msg: "\"… is not a function\": вызываешь как функцию то, что ею не является. Проверь имя и тип: console.log(typeof x)." },
   { re: /recursion|stack size/i, msg: "Бесконечная рекурсия: функция вызывает себя без условия выхода. Каждый шаг должен приближать параметры к базовому случаю." },
-  { re: /indent/i, msg: "IndentationError (Python): сбились отступы. Внутри одного блока отступ одинаковый (4 пробела)." }
+  { re: /indent/i, msg: "IndentationError (Python): сбились отступы. Внутри одного блока отступ одинаковый (4 пробела)." },
+  { re: /NaN/i, msg: "NaN — «не число». Появляется из 0/0, undefined в арифметике, parseFloat('…'). Проверяй входные данные: console.log того, что попадает в выражение, до него." },
+  { re: /CORS|cross-origin|Failed to fetch|NetworkError/i, msg: "Сетевая ошибка: fetch не прошёл. Причины: нет интернета, CORS (сервер не разрешает чужие сайты), неверный URL. Во встроенном превью внешние запросы может блокировать песочница." }
 ];
-var EXT_OF = { js: "js", javascript: "js", python: "py", cpp: "cpp", csharp: "cs", java: "java", lua: "lua", sql: "sql", html: "html", css: "css" };
+var EXT_OF = { js: "js", javascript: "js", typescript: "ts", ts: "ts", python: "py", cpp: "cpp", csharp: "cs", java: "java", lua: "lua", sql: "sql", html: "html", css: "css", php: "php" };
 function detectLang(t) {
   var low = t.toLowerCase();
   for (var k in LANG_ALIAS) if (low.indexOf(k) >= 0) return LANG_ALIAS[k];
@@ -2546,16 +2963,17 @@ function genCode(t) {
   return { lang: lang, code: best.code };
 }
 /* ---------- 3D-мост ---------- */
-var SHAPE_WORDS = { "куб": "cube", "кубик": "cube", "сфер": "sphere", "шар": "sphere", "цилиндр": "cylinder", "конус": "cone", "тор": "torus", "бублик": "torus", "плоскость": "plane", "призм": "prism" };
-var COLOR_WORDS = { "красн": "#e01030", "алый": "#ff2740", "син": "#2060e0", "голуб": "#40a0ff", "зелен": "#20a050", "зелён": "#20a050", "жёлт": "#e8c020", "желт": "#e8c020", "оранж": "#e88020", "фиолет": "#8040c0", "бел": "#f0f0f0", "сер": "#909098", "чёрн": "#202024", "черн": "#202024", "розов": "#e06090", "золот": "#d4af37" };
+var SHAPE_WORDS = { "куб": "cube", "кубик": "cube", "сфер": "sphere", "шар": "sphere", "цилиндр": "cylinder", "конус": "cone", "тор": "torus", "бублик": "torus", "кольцо": "torus", "плоскость": "plane", "призм": "prism", "пирамид": "cone", "прим": "prism" };
+var COLOR_WORDS = { "красн": "#e01030", "алый": "#ff2740", "син": "#2060e0", "голуб": "#40a0ff", "зелен": "#20a050", "зелён": "#20a050", "жёлт": "#e8c020", "желт": "#e8c020", "оранж": "#e88020", "фиолет": "#8040c0", "бел": "#f0f0f0", "сер": "#909098", "чёрн": "#202024", "черн": "#202024", "розов": "#e06090", "золот": "#d4af37", "бирюзов": "#20c0c0", "бордов": "#800020", "сирен": "#b080e0", "серебр": "#c0c0c8" };
 function bridge3D(t) {
   if (!window.__BL_SCENE || !window.__BL_UI) return null;
   var low = t.toLowerCase();
-  var wants = /созда|добав|постав|сдела|башн|стен|построй|ряд|брось|появ/.test(low);
+  var wants = /созда|обав|оста|сдела|башн|стен|построй|ряд|брось|появ|кольц|круг|лестниц|лесенк|ступен|дом|домик|изб/.test(low);
   if (!wants) return null;
   var shape = null;
   for (var w in SHAPE_WORDS) if (low.indexOf(w) >= 0) { shape = SHAPE_WORDS[w]; break; }
-  var structure = /башн/.test(low) ? "tower" : (/ряд/.test(low) ? "row" : (/стен/.test(low) ? "wall" : null));
+  var structure = /башн/.test(low) ? "tower" : (/ряд/.test(low) ? "row" : (/стен/.test(low) ? "wall"
+    : (/кольц|круг/.test(low) ? "ring" : (/лестниц|лесенк|ступен/.test(low) ? "stairs" : (/дом|домик|изб/.test(low) ? "house" : null)))));
   if (!shape && !structure) return null;
   var color = null;
   for (var cw in COLOR_WORDS) if (low.indexOf(cw) >= 0) { color = COLOR_WORDS[cw]; break; }
@@ -2590,6 +3008,39 @@ function bridge3D(t) {
       if (color) o.mat.color = window.__BL_SCENE.hexToRgb(color);
     }
     return "Готово ✓ стена " + cols + "×" + Math.ceil(count / cols) + " в сцене. Открой 3D Studio.";
+  }
+  if (structure === "ring") {
+    var rad = Math.max(1.5, count * 0.32);
+    for (i = 0; i < count; i++) {
+      o = window.__BL_UI.addPrimitive(sp);
+      if (!o) return "не смог добавить объект";
+      var ang = (i / count) * Math.PI * 2;
+      o.pos = [Math.cos(ang) * rad, 0.6, Math.sin(ang) * rad];
+      if (color) o.mat.color = window.__BL_SCENE.hexToRgb(color);
+    }
+    return "Готово ✓ кольцо из " + count + " объектов (радиус " + rad.toFixed(1) + "). Открой 3D Studio.";
+  }
+  if (structure === "stairs") {
+    for (i = 0; i < count; i++) {
+      o = window.__BL_UI.addPrimitive(sp);
+      if (!o) return "не смог добавить объект";
+      o.pos = [i * 1.05, 0.3 + i * 0.5, 0];
+      if (color) o.mat.color = window.__BL_SCENE.hexToRgb(color);
+    }
+    return "Готово ✓ лесенка из " + count + " ступеней. Открой 3D Studio.";
+  }
+  if (structure === "house") {
+    o = window.__BL_UI.addPrimitive("cube");
+    if (!o) return "не смог добавить объект";
+    o.pos = [0, 0.5, 0]; o.scale = [1.6, 1, 1.4];
+    var roof = window.__BL_UI.addPrimitive("cone");
+    if (roof) { roof.pos = [0, 1.55, 0]; roof.scale = [1.45, 0.85, 1.5]; }
+    if (color) {
+      var rgbC = window.__BL_SCENE.hexToRgb(color);
+      o.mat.color = rgbC;
+      if (roof) roof.mat.color = rgbC;
+    }
+    return "Готово ✓ построил дом: основа + коническая крыша" + (color ? " (" + color + ")" : "") + ". Открой 3D Studio.";
   }
   for (i = 0; i < count; i++) {
     o = window.__BL_UI.addPrimitive(sp);
@@ -2649,7 +3100,20 @@ function aiAnswer(t) {
   if (/^(привет|здравств|хай|hello|hi)\b/.test(low))
     return botSay("Привет! Я локальный BLOOD AI — работаю без интернета. Умею: писать код (JS, Python, C++, C#, Java, Lua, SQL, HTML, CSS), разбирать ошибки и создавать 3D-объекты прямо в сцене. Что делаем?");
   if (/^(help|помощь|что ты умеешь|команды)/.test(low))
-    return botSay("Примеры команд:\n• «напиши функцию на js для таймера»\n• «класс на python для стека»\n• «создай 3 красных куба» / «башня из 5 кубов» / «стена из 9 сфер»\n• вставь текст ошибки — объясню\n• «объясни код» + вставь код\n• «советы по оптимизации»");
+    return botSay("Примеры команд:\n• «напиши функцию на js для таймера»\n• «класс на python для стека»\n• «создай 3 красных куба» / «башня из 5 кубов» / «кольцо из 8 сфер» / «лесенка из 5 кубов» / «дом из зелёных кубов»\n• вставь текст ошибки — объясню\n• «объясни код» + вставь код\n• «советы по оптимизации»");
+  if (/объясни|разбери|что делает/.test(low) && !/Error|ошибк/i.test(t) && window.__BL_ED && window.__BL_ED.getSelection) {
+    var st = "";
+    try { st = window.__BL_ED.getSelection() || ""; } catch (er) {}
+    if (st.trim().length > 3) {
+      var linesS = st.split("\n").filter(function (l) { return l.trim(); });
+      var fnsS = (st.match(/function\s+[\w$]+|def\s+[\w_]+|=>/g) || []).length;
+      var loopsS = (st.match(/\bfor\b|\bwhile\b|foreach/g) || []).length;
+      var condsS = (st.match(/\bif\b|\belse\b|\bswitch\b|\belif\b/g) || []).length;
+      return botSay("Разбор выделенного фрагмента (" + linesS.length + " строк): функций/лямбд ≈ " + fnsS + ", циклов ≈ " + loopsS + ", условий ≈ " + condsS + "." +
+        "\nНа что смотреть: входные данные, побочные эффекты (изменение внешних переменных/DOM) и возвращаемое значение." +
+        "\nПроцитируй конкретную строку отдельным сообщением — объясню детально.");
+    }
+  }
   var r3d = bridge3D(t);
   if (r3d) return botSay(r3d);
   for (var i = 0; i < ERRORS.length; i++) {
@@ -2703,6 +3167,352 @@ $$("#aiChips .chip").forEach(function (chip) {
     send();
   });
 });
+})();
+</script>
+<script>
+(function () {
+"use strict";
+var C = window.__BL_CORE, $ = C.$, $$ = C.$$, esc = C.esc, toast = C.toast, clamp = C.clamp, uid = C.uid;
+var SC = window.__BL_SCENE, ST = SC.ST, G = window.__BL_GEO, INT = window.__BL_INT;
+var UI = window.__BL_UI, UI15 = window.__BL_UI15;
+var canvas = document.getElementById("glCanvas");
+/* ================= BLOOD v2 · скульптинг, гизмо, модификаторы, иерархия ================= */
+if (typeof C.S.settings.shadows === "undefined") C.S.settings.shadows = true;
+if (typeof C.S.settings.gizmo === "undefined") C.S.settings.gizmo = true;
+if (typeof C.S.settings.snap === "undefined") C.S.settings.snap = false;
+
+/* ---------- скульптинг ---------- */
+var lastXY = null;
+canvas.addEventListener("pointermove", function (e) {
+  var r = canvas.getBoundingClientRect();
+  lastXY = { x: e.clientX - r.left, y: e.clientY - r.top };
+});
+canvas.addEventListener("pointerleave", function () { lastXY = null; });
+function sculpt() { return ST.sculpt || (ST.sculpt = { brush: "pull", radius: 0.9, strength: 0.5 }); }
+function vertexNormals(o, wv) {
+  var acc = o.verts.map(function () { return [0, 0, 0]; });
+  for (var i = 0; i < o.faces.length; i++) {
+    var f = o.faces[i];
+    if (f.length < 3) continue;
+    var n = G.faceNormal(wv, f);
+    for (var j = 0; j < f.length; j++) {
+      var a = acc[f[j]];
+      a[0] += n[0]; a[1] += n[1]; a[2] += n[2];
+    }
+  }
+  return acc.map(G.vNorm);
+}
+var strokeSnapshotDone = false;
+function sculptStroke(x, y) {
+  var o = INT.getSelById();
+  if (!o) return;
+  var sc = sculpt();
+  var T = SC.worldMatrix(o);
+  var wv = o.verts.map(T);
+  var ctr = [0, 0, 0], i;
+  for (i = 0; i < o.verts.length; i++) { ctr[0] += o.verts[i][0] / o.verts.length; ctr[1] += o.verts[i][1] / o.verts.length; ctr[2] += o.verts[i][2] / o.verts.length; }
+  var cc = SC.toCam(T(ctr));
+  var depth = Math.max(0.4, cc[2]);
+  var fpx = ST.cam.ortho ? 110 : (ST.focal || 640);
+  var rPx = sc.radius * fpx / depth;
+  var s = sc.strength * 0.055;
+  if (sc.brush === "smooth") {
+    var nb = neighborsOf(o);
+    var moves = [];
+    for (i = 0; i < o.verts.length; i++) {
+      var p2 = SC.project(wv[i]);
+      if (!p2) continue;
+      var d2 = Math.hypot(p2.x - x, p2.y - y);
+      if (d2 > rPx) continue;
+      var list2 = nb[i];
+      if (!list2.length) continue;
+      var avg = [0, 0, 0];
+      for (var q2 = 0; q2 < list2.length; q2++) { avg[0] += o.verts[list2[q2]][0] / list2.length; avg[1] += o.verts[list2[q2]][1] / list2.length; avg[2] += o.verts[list2[q2]][2] / list2.length; }
+      var w2 = 1 - d2 / rPx;
+      moves.push({ vi: i, np: [
+        o.verts[i][0] + (avg[0] - o.verts[i][0]) * s * w2 * 2,
+        o.verts[i][1] + (avg[1] - o.verts[i][1]) * s * w2 * 2,
+        o.verts[i][2] + (avg[2] - o.verts[i][2]) * s * w2 * 2
+      ] });
+    }
+    moves.forEach(function (m) { o.verts[m.vi] = m.np; });
+  } else {
+    var N = vertexNormals(o, wv);
+    var sign = sc.brush === "push" ? -1 : 1;
+    for (i = 0; i < o.verts.length; i++) {
+      var p = SC.project(wv[i]);
+      if (!p) continue;
+      var d = Math.hypot(p.x - x, p.y - y);
+      if (d > rPx) continue;
+      var w = 1 - d / rPx;
+      var nW = N[i] || [0, 1, 0];
+      var loc = SC.invRot(G.vScale(nW, sign * s * w), o);
+      o.verts[i] = [
+        o.verts[i][0] + loc[0] / (o.scale[0] || 1),
+        o.verts[i][1] + loc[1] / (o.scale[1] || 1),
+        o.verts[i][2] + loc[2] / (o.scale[2] || 1)
+      ];
+    }
+  }
+  ST.dirty = true;
+}
+window.__BL_SCULPT = { stroke: sculptStroke };
+function neighborsOf(o) {
+  var nb = o.verts.map(function () { return []; });
+  var seen = {};
+  o.faces.forEach(function (f) {
+    for (var i = 0; i < f.length; i++) {
+      var a = f[i], b = f[(i + 1) % f.length];
+      var k = a < b ? a + "_" + b : b + "_" + a;
+      if (seen[k]) continue;
+      seen[k] = 1;
+      nb[a].push(b); nb[b].push(a);
+    }
+  });
+  return nb;
+}
+$$("#sculptBar [data-brush]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    sculpt().brush = b.getAttribute("data-brush");
+    $$("#sculptBar [data-brush]").forEach(function (x) { x.classList.toggle("on", x === b); });
+    sculptHint();
+  });
+});
+$("#scR").addEventListener("input", function () { sculpt().radius = (+this.value) / 100; $("#scRv").textContent = this.value; });
+$("#scS").addEventListener("input", function () { sculpt().strength = (+this.value) / 100; $("#scSv").textContent = this.value; });
+function sculptHint() {
+  var n = { pull: "вытянуть", push: "вдавить", smooth: "сгладить" }[sculpt().brush] || sculpt().brush;
+  UI.setHint("кисть: " + n + " · радиус " + sculpt().radius.toFixed(2) + " · сила " + sculpt().strength.toFixed(2) + " · води по объекту · «Объект» — назад");
+}
+
+/* ---------- гизмо перемещения по осям ---------- */
+function segDist(px, py, ax, ay, bx, by) {
+  var dx = bx - ax, dy = by - ay;
+  var l2 = dx * dx + dy * dy;
+  var t = l2 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
+}
+var gz = { axis: -1, startPos: null, dirW: null, acc: 0 };
+window.__BL_GIZMO = {
+  tryDown: function (x, y) {
+    if (!C.S.settings.gizmo || ST.mode !== "object") return false;
+    var o = INT.getSelById();
+    if (!o) return false;
+    var T = SC.worldMatrix(o);
+    var w0 = T([0, 0, 0]);
+    var p0 = SC.project(w0);
+    if (!p0) return false;
+    var dirs = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    var bd = 11, best = -1;
+    for (var i = 0; i < 3; i++) {
+      var pe = SC.project([w0[0] + dirs[i][0] * 1.4, w0[1] + dirs[i][1] * 1.4, w0[2] + dirs[i][2] * 1.4]);
+      if (!pe) continue;
+      var d = segDist(x, y, p0.x, p0.y, pe.x, pe.y);
+      if (d < bd) { bd = d; best = i; }
+    }
+    if (best < 0) return false;
+    INT.snapshot();
+    gz.axis = best;
+    gz.startPos = o.pos.slice();
+    gz.dirW = G.vNorm(G.vSub(T(dirs[best]), w0));
+    gz.acc = 0;
+    return true;
+  },
+  move: function (dx, dy) {
+    var o = INT.getSelById();
+    if (!o || gz.axis < 0 || !gz.dirW) return;
+    var B = SC.camBasis();
+    var w0 = SC.worldMatrix(o)([0, 0, 0]);
+    var pc = SC.project(w0);
+    var k = (pc ? pc.d : ST.cam.dist) / (ST.cam.ortho ? 110 : (ST.focal || 640));
+    var dW = [
+      (B.right[0] * dx - B.up[0] * dy) * k,
+      (B.right[1] * dx - B.up[1] * dy) * k,
+      (B.right[2] * dx - B.up[2] * dy) * k
+    ];
+    gz.acc += G.vDot(dW, gz.dirW);
+    var np = gz.startPos.slice();
+    for (var i = 0; i < 3; i++) np[i] += gz.dirW[i] * gz.acc;
+    if (C.S.settings.snap) np = np.map(function (v) { return Math.round(v * 2) / 2; });
+    o.pos = np;
+    UI.refreshProps();
+  },
+  up: function () { gz.axis = -1; gz.dirW = null; }
+};
+window.__BL_DRAW_EXTRA = function (ctx2, HW, HH) {
+  if (!ctx2) return;
+  var sel = INT.getSelById();
+  if (ST.mode === "object" && C.S.settings.gizmo && sel) {
+    var T = SC.worldMatrix(sel);
+    var w0 = T([0, 0, 0]);
+    var p0 = SC.project(w0);
+    if (p0) {
+      var dirs = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+      var cols = ["#ff2740", "#50c878", "#5a8cff"];
+      for (var i = 0; i < 3; i++) {
+        var dW = G.vNorm(G.vSub(T(dirs[i]), w0));
+        var pe = SC.project([w0[0] + dW[0] * 1.4, w0[1] + dW[1] * 1.4, w0[2] + dW[2] * 1.4]);
+        if (!pe) continue;
+        ctx2.strokeStyle = cols[i];
+        ctx2.lineWidth = gz.axis === i ? 3.4 : 2;
+        ctx2.beginPath(); ctx2.moveTo(p0.x, p0.y); ctx2.lineTo(pe.x, pe.y); ctx2.stroke();
+        ctx2.fillStyle = cols[i];
+        ctx2.beginPath(); ctx2.arc(pe.x, pe.y, gz.axis === i ? 5.5 : 4, 0, 6.284); ctx2.fill();
+      }
+    }
+  }
+  if (ST.mode === "sculpt" && sel && lastXY) {
+    var wv0 = SC.worldMatrix(sel)([0, 0, 0]);
+    var cc = SC.toCam(wv0);
+    var fpx = ST.cam.ortho ? 110 : (ST.focal || 640);
+    var rPx = sculpt().radius * fpx / Math.max(0.4, cc[2]);
+    ctx2.strokeStyle = "rgba(255,39,64,0.75)";
+    ctx2.lineWidth = 1.4;
+    ctx2.beginPath(); ctx2.arc(lastXY.x, lastXY.y, rPx, 0, 6.284); ctx2.stroke();
+  }
+};
+
+/* ---------- модификаторы ---------- */
+var MOD_NAMES = { subdiv: "Подразбиение", smooth: "Сглаживание", mirror: "Зеркало X" };
+function refreshMods() {
+  var o = INT.getSelById();
+  var box = $("#modList");
+  if (!box) return;
+  if (!o || !(o.modifiers || []).length) {
+    box.innerHTML = '<div class="emptyNote">' + (o ? "модификаторов нет" : "выбери объект слева") + "</div>";
+    return;
+  }
+  box.innerHTML = o.modifiers.map(function (m, i) {
+    return '<div class="modRow"><span>' + (MOD_NAMES[m.type] || m.type) + (m.type !== "mirror" ? " ×" + (m.levels || 1) : "") + "</span>" +
+      '<button class="btn sm" data-ma="' + i + '">Применить</button><button class="btn sm" data-mx="' + i + '">✕</button></div>';
+  }).join("");
+  $$("[data-mx]", box).forEach(function (b) {
+    b.addEventListener("click", function () {
+      var o2 = INT.getSelById();
+      if (!o2) return;
+      INT.snapshot();
+      o2.modifiers.splice(+b.getAttribute("data-mx"), 1);
+      refreshMods();
+      toast("Модификатор убран");
+      if (window.__BL_SAVEQ) window.__BL_SAVEQ();
+    });
+  });
+  $$("[data-ma]", box).forEach(function (b) {
+    b.addEventListener("click", function () {
+      var o2 = INT.getSelById();
+      if (!o2) return;
+      INT.snapshot();
+      var em = G.effMesh(o2);
+      o2.verts = em.verts.map(function (v) { return v.slice(); });
+      o2.faces = em.faces.map(function (f) { return f.slice(); });
+      o2.modifiers = [];
+      refreshMods(); UI.refreshOutliner();
+      toast("Применено ✓ теперь в сетке: " + o2.faces.length + " граней");
+      if (window.__BL_SAVEQ) window.__BL_SAVEQ();
+    });
+  });
+}
+$("#btnModAdd").addEventListener("click", function () {
+  var o = INT.getSelById();
+  if (!o) { toast("Сначала выбери объект"); return; }
+  INT.snapshot();
+  o.modifiers = o.modifiers || [];
+  o.modifiers.push({ type: $("#modSel").value, levels: 1 });
+  refreshMods();
+  toast("Модификатор добавлен — видно в вьюпорте и экспорте");
+  if (window.__BL_SAVEQ) window.__BL_SAVEQ();
+});
+
+/* ---------- иерархия (родитель) ---------- */
+function refreshParentSel() {
+  var o = INT.getSelById();
+  var sel = $("#parSel");
+  if (!sel) return;
+  var opts = '<option value="">— нет родителя —</option>';
+  ST.objects.forEach(function (x) {
+    if (o && x.id === o.id) return;
+    opts += '<option value="' + x.id + '"' + (o && o.parent === x.id ? " selected" : "") + ">" + esc(x.name) + "</option>";
+  });
+  sel.innerHTML = opts;
+  sel.disabled = !o;
+  if (o) sel.value = o.parent || "";
+}
+$("#parSel").addEventListener("change", function () {
+  var o = INT.getSelById();
+  if (!o) return;
+  var pid = this.value || null;
+  var cur = pid, guard = 0, bad = false;
+  while (cur && guard++ < 16) {
+    if (cur === o.id) { bad = true; break; }
+    var nxt = null;
+    ST.objects.forEach(function (x) { if (x.id === cur) nxt = x.parent || null; });
+    cur = nxt;
+  }
+  if (bad) { toast("Нельзя зациклить иерархию"); this.value = o.parent || ""; return; }
+  INT.snapshot();
+  o.parent = pid;
+  UI.refreshOutliner();
+  toast(pid ? "Родитель назначен — дочерний объект следует за ним" : "Родитель снят");
+  if (window.__BL_SAVEQ) window.__BL_SAVEQ();
+});
+
+/* ---------- Inset и Разделить ---------- */
+$("#btnInset").addEventListener("click", function () {
+  var o = INT.getSelById();
+  if (!o) { toast("Сначала выбери объект"); return; }
+  if (ST.selFace < 0 || !o.faces[ST.selFace]) { toast("Переключись в «Редактор → Грани» и кликни грань"); return; }
+  INT.snapshot();
+  G.insetFace(o, ST.selFace, 0.6);
+  UI.refreshOutliner();
+  toast("Inset ✓ грань вставлена (фактор 0.6)");
+  if (window.__BL_SAVEQ) window.__BL_SAVEQ();
+});
+$("#btnSplit").addEventListener("click", function () {
+  var o = INT.getSelById();
+  if (!o) { toast("Сначала выбери объект"); return; }
+  INT.snapshot();
+  var parts = G.separateParts(o);
+  if (!parts) { toast("Объект цельный — разделять нечего"); return; }
+  parts.forEach(function (p, i) {
+    ST.objects.push({
+      id: uid(), type: "custom", name: o.name + " · часть " + (i + 2),
+      verts: p.verts, faces: p.faces, pos: o.pos.slice(), rot: o.rot.slice(), scale: o.scale.slice(),
+      mat: JSON.parse(JSON.stringify(o.mat)), visible: true
+    });
+  });
+  UI.refreshOutliner(); UI.refreshProps();
+  toast("Разделено ✓ деталей: " + (parts.length + 1));
+  if (window.__BL_SAVEQ) window.__BL_SAVEQ();
+});
+
+/* ---------- чекбоксы вида и фокус ---------- */
+$("#chkShadow").checked = !!C.S.settings.shadows;
+$("#chkGizmo").checked = !!C.S.settings.gizmo;
+$("#chkSnap").checked = !!C.S.settings.snap;
+$("#chkShadow").addEventListener("change", function () { C.S.settings.shadows = this.checked; C.saveSettings(); });
+$("#chkGizmo").addEventListener("change", function () { C.S.settings.gizmo = this.checked; C.saveSettings(); });
+$("#chkSnap").addEventListener("change", function () { C.S.settings.snap = this.checked; C.saveSettings(); });
+$("#focalRange").value = ST.focal || 640;
+$("#focalVal").textContent = ST.focal || 640;
+$("#focalRange").addEventListener("input", function () {
+  ST.focal = +this.value || 640;
+  $("#focalVal").textContent = this.value;
+});
+
+/* ---------- хук: обновление панелей при смене выделения ---------- */
+window.__BL_MODS = {
+  onSel: function () { refreshMods(); refreshParentSel(); },
+  hint: function () {
+    if (ST.mode === "sculpt") sculptHint();
+    else if (ST.mode === "edit") UI.setHint(ST.submode === "vertex" ? "кликни вершину и тащи · «Объект» — назад"
+      : (ST.submode === "edge" ? "кликни ребро и тащи · Inset работает с гранями" : "кликни грань → Extrude выдавит её"));
+    else UI.setHint("ЛКМ — выбрать / тащить объект · красная/зелёная/синяя стрелка гизмо — движение по оси · колесо / щипок — зум · Shift+тащить — панорама");
+  }
+};
+window.__BL_UI.refreshProps = (function (oldFn) {
+  return function () { oldFn(); window.__BL_MODS.onSel(); };
+})(window.__BL_UI.refreshProps);
 })();
 </script>
 <script>
@@ -2897,11 +3707,11 @@ window.addEventListener("beforeunload", function () { saveCurrent(true); });
     window.__BL_SCENE.ST ? ok.push("сцена") : bad.push("сцена");
     window.__BL_UI ? ok.push("панели 3D") : bad.push("панели 3D");
   } catch (e) { bad.push(e.message); }
-  var line = "BLOOD v1.0 · самопроверка: " + ok.join(", ") + (bad.length ? " · ОШИБКИ: " + bad.join("; ") : " · всё OK");
+  var line = "BLOOD v2.0 · самопроверка: " + ok.join(", ") + (bad.length ? " · ОШИБКИ: " + bad.join("; ") : " · всё OK");
   try { window.__BL_TERM.term(line, bad.length ? "err" : "ok"); } catch (e) {}
 })();
 window.BLOOD = {
-  v: "1.0", S: C.S, core: window.__BL_CORE, lang: window.__BL_LANG, geo: window.__BL_GEO,
+  v: "2.0", S: C.S, core: window.__BL_CORE, lang: window.__BL_LANG, geo: window.__BL_GEO,
   scene: window.__BL_SCENE, ui: window.__BL_UI, ed: window.__BL_ED, term: window.__BL_TERM,
   errors: window.__BLerrs, save: saveCurrent
 };
