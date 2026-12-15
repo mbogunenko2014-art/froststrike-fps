@@ -3,184 +3,69 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PROMPT MASTER — два слова → промт на 255 строк</title>
+<title>PROMPT MASTER — пара слов → промт на 255 строк</title>
 <style>
-:root{
-  --bg:#0b0b10; --panel:#14141c; --panel2:#1b1b26; --line:#2a2a3a;
-  --tx:#e8e6f0; --dim:#8a879c; --acc:#7c4dff; --acc2:#f5b83d; --ok:#3ddc84; --err:#ff5470;
-  --mono:"JetBrains Mono","Cascadia Code","Fira Mono",Consolas,monospace;
-}
+:root{--bg:#000;--panel:#0a0a0a;--line:#242424;--tx:#f2f2f2;--dim:#8a8a8a;--acc:#ff3b30}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--tx);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh}
-body::before{content:"";position:fixed;inset:0;background:
-  radial-gradient(600px 300px at 85% -10%,rgba(124,77,255,.14),transparent),
-  radial-gradient(500px 260px at 0% 110%,rgba(245,184,61,.08),transparent);pointer-events:none}
-a{color:var(--acc2)}
-header{position:relative;padding:26px 20px 14px;max-width:980px;margin:0 auto}
-.logo{font-size:30px;font-weight:900;letter-spacing:1px}
-.logo b{color:var(--acc)}
-.logo .m{color:var(--acc2)}
-.tag{color:var(--dim);margin-top:4px;font-size:14px}
-main{position:relative;max-width:980px;margin:0 auto;padding:10px 20px 60px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
-.card h2{font-size:16px;margin-bottom:10px}
-.card h2 span{color:var(--acc2)}
-label{display:block;font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;margin:10px 0 5px}
-textarea#pmInput{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--tx);
-  font-size:17px;padding:12px 14px;resize:vertical;min-height:56px;outline:none;font-family:inherit}
-textarea#pmInput:focus{border-color:var(--acc)}
-.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
-.chip{background:var(--panel2);border:1px solid var(--line);color:var(--dim);border-radius:999px;
-  padding:5px 12px;font-size:12.5px;cursor:pointer;user-select:none;transition:.15s}
-.chip:hover{color:var(--tx);border-color:var(--acc)}
-.setrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:4px}
-select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--tx);border-radius:9px;
-  padding:9px 10px;font-size:13.5px;outline:none;font-family:inherit}
-select:focus{border-color:var(--acc)}
-.sliderrow{display:flex;align-items:center;gap:14px;margin-top:14px}
-.sliderrow input[type=range]{flex:1;accent-color:var(--acc);height:4px}
-.sliderrow b{color:var(--acc2);font-size:18px;min-width:64px;text-align:right;font-variant-numeric:tabular-nums}
-.btnrow{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.wrap{max-width:860px;margin:0 auto;padding:34px 20px 70px}
+h1{font-size:26px;font-weight:800;letter-spacing:.5px}
+.sub{color:var(--dim);font-size:14px;margin-top:6px;margin-bottom:26px}
+label{display:block;font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+textarea{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--tx);
+  font-size:17px;padding:14px;resize:vertical;min-height:64px;outline:none;font-family:inherit}
+textarea:focus{border-color:#555}
 button{font-family:inherit;cursor:pointer;border:none;border-radius:10px;transition:.15s}
-.btnMain{flex:1;min-width:200px;background:linear-gradient(135deg,var(--acc),#5a2ee0);color:#fff;
-  font-size:16.5px;font-weight:800;padding:14px;letter-spacing:.4px;box-shadow:0 6px 22px rgba(124,77,255,.35)}
-.btnMain:hover{filter:brightness(1.12)}
-.btnMain:active{transform:translateY(1px)}
-.btnGhost{background:var(--panel2);border:1px solid var(--line);color:var(--dim);padding:12px 15px;font-size:13.5px}
-.btnGhost:hover{color:var(--tx);border-color:var(--acc)}
-.outhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-.badge{background:rgba(124,77,255,.18);color:#b79aff;border:1px solid rgba(124,77,255,.45);
-  border-radius:999px;padding:4px 13px;font-size:12.5px;font-weight:700}
+.go{width:100%;background:var(--acc);color:#fff;font-size:17px;font-weight:800;padding:15px;margin-top:14px;letter-spacing:.4px}
+.go:hover{filter:brightness(1.15)}
+.go:active{transform:translateY(1px)}
+.mini{background:var(--panel);border:1px solid var(--line);color:var(--dim);padding:9px 14px;font-size:13px}
+.mini:hover{color:var(--tx);border-color:#555}
+.catline{color:var(--dim);font-size:13px;margin:16px 0 8px}
+.catline b{color:var(--tx)}
+.bar{display:none;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
 .stats{color:var(--dim);font-size:12.5px;margin-right:auto}
-.out{background:#0d0d13;border:1px solid var(--line);border-radius:10px;max-height:520px;overflow:auto;
-  font-family:var(--mono);font-size:12.8px;line-height:1.55;padding:10px 0}
-.out .ln{display:flex;white-space:pre-wrap;word-break:break-word}
-.out .ln:hover{background:rgba(124,77,255,.07)}
-.out .no{flex:0 0 46px;text-align:right;padding-right:12px;color:#4d4a63;user-select:none;font-size:11px;line-height:inherit}
-.out .tx{flex:1;padding-right:14px;min-width:0}
-.out .ln.h{color:var(--acc2);font-weight:700}
-.out .ln.h .no{color:#7a5b1e}
-.out .ln.c{color:#9ad0ff}
-.out .empty{color:var(--dim);text-align:center;padding:36px 20px;font-family:inherit;font-size:14px}
-.histrow{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);
-  border-radius:10px;padding:9px 12px;margin-bottom:8px;cursor:pointer;transition:.15s}
-.histrow:hover{border-color:var(--acc)}
-.histrow .ht{flex:1;min-width:0}
-.histrow .ht b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.histrow .ht span{color:var(--dim);font-size:11.5px}
-.histrow .del{background:none;color:var(--dim);font-size:16px;padding:2px 8px}
-.histrow .del:hover{color:var(--err)}
-.emptyhist{color:var(--dim);font-size:13px;padding:8px 2px}
-.how{font-size:13.5px;color:var(--dim);line-height:1.65}
-.how b{color:var(--tx)}
-.how ol{margin:8px 0 0 18px}
-.how li{margin-bottom:6px}
-#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--panel2);
-  border:1px solid var(--acc);color:var(--tx);border-radius:10px;padding:11px 20px;font-size:14px;opacity:0;
+.out{display:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;max-height:560px;
+  overflow:auto;font-family:"JetBrains Mono",Consolas,monospace;font-size:13px;line-height:1.6;padding:12px 0}
+.ln{display:flex;white-space:pre-wrap;word-break:break-word}
+.ln:hover{background:#111}
+.no{flex:0 0 44px;text-align:right;padding-right:12px;color:#3d3d3d;user-select:none;font-size:11px}
+.tx{flex:1;padding-right:14px;min-width:0}
+.ln.h{color:var(--tx);font-weight:700}
+.ln.c{color:#bdbdbd}
+.note{color:var(--dim);font-size:12.5px;line-height:1.6;margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(16px);background:#141414;
+  border:1px solid #333;color:var(--tx);border-radius:9px;padding:10px 18px;font-size:13.5px;opacity:0;
   pointer-events:none;transition:.25s;z-index:50;max-width:88vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.hint{font-size:12px;color:var(--dim);margin-top:8px}
-@media(max-width:620px){
-  header{padding:20px 14px 10px}.logo{font-size:24px}
-  main{padding:8px 14px 50px}.card{padding:14px}
-  .out{max-height:420px;font-size:12px}.out .no{flex-basis:36px;padding-right:8px}
-  .btnMain{min-width:100%}
-}
+@media(max-width:600px){.wrap{padding:22px 14px 60px}h1{font-size:21px}.out{max-height:440px;font-size:12px}}
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">PROMPT<b>·</b><span class="m">MASTER</span></div>
-  <div class="tag">Мастер промтов: пишешь пару слов — получаешь готовое ТЗ для нейросети. Работает офлайн, всё считается прямо в браузере.</div>
-</header>
-<main>
-<section class="card">
-  <h2>1. Идея <span>— буквально пара слов</span></h2>
-  <textarea id="pmInput" placeholder="например: игра по типу зельды" spellcheck="false"></textarea>
-  <div class="chips">
-    <div class="chip" data-ex="игра по типу зельды"> игра по типу зельды</div>
-    <div class="chip" data-ex="шутер про зомби в торговом центре"> шутер про зомби</div>
-    <div class="chip" data-ex="сайт-портфолио художника"> сайт-портфолио</div>
-    <div class="chip" data-ex="приложение трекер привычек"> трекер привычек</div>
-    <div class="chip" data-ex="история про дракона, который боится огня"> история про дракона</div>
-    <div class="chip" data-ex="логотип для кофейни"> логотип кофейни</div>
-  </div>
-  <h2 style="margin-top:18px">2. Настройки</h2>
-  <div class="setrow">
-    <div><label>Категория</label>
-      <select id="catSel">
-        <option value="auto">Авто-определение</option>
-        <option value="game">Игра</option>
-        <option value="website">Сайт</option>
-        <option value="app">Приложение</option>
-        <option value="story">История / сценарий</option>
-        <option value="image">Картинка / арт</option>
-        <option value="bot">Бот / ассистент</option>
-      </select>
-    </div>
-    <div><label>Стиль промта</label>
-      <select id="styleSel">
-        <option value="tz">Сухое ТЗ</option>
-        <option value="detail" selected>Подробное ТЗ</option>
-        <option value="creative">ТЗ + креатив</option>
-      </select>
-    </div>
-    <div><label>Для какой нейросети</label>
-      <select id="aiSel">
-        <option value="any">Любая</option>
-        <option value="chatgpt">ChatGPT</option>
-        <option value="claude">Claude</option>
-        <option value="gemini">Gemini</option>
-      </select>
-    </div>
-    <div><label>Платформа результата</label>
-      <select id="platSel">
-        <option value="браузер (HTML, один файл)">Браузер (HTML, один файл)</option>
-        <option value="ПК (Windows / Linux / macOS)">ПК</option>
-        <option value="мобильный телефон (Android / iOS)">Мобильный</option>
-        <option value="не важно, выбери сам">Не важно</option>
-      </select>
-    </div>
-  </div>
-  <div class="sliderrow">
-    <input type="range" id="lenRange" min="50" max="400" step="5" value="255">
-    <b><span id="lenVal">255</span> строк</b>
-  </div>
-  <div class="hint">255 строк — подробное ТЗ, которое нейросеть не сможет превратить в «простенькую заготовку». Чем больше строк, тем детальнее требования.</div>
-  <div class="btnrow">
-    <button class="btnMain" id="btnGo">⚡ СОБРАТЬ ПРОМТ</button>
-    <button class="btnGhost" id="btnIdea">🎲 Случайная идея</button>
-  </div>
-</section>
+<div class="wrap">
+<h1>PROMPT MASTER</h1>
+<div class="sub">Пара слов → готовое ТЗ на 255 строк для нейросети. Офлайн, без интернета.</div>
+<label for="pmInput">Идея в двух словах</label>
+<textarea id="pmInput" placeholder="например: игра по типу зельды" spellcheck="false"></textarea>
+<button class="go" id="btnGo">СОБРАТЬ ПРОМТ</button>
 
-<section class="card" id="outCard">
-  <h2>3. Готовый промт <span id="catBadge" class="badge" style="display:none"></span></h2>
-  <div class="outhead" id="outBar" style="display:none">
-    <div class="stats" id="pmStats"></div>
-    <button class="btnGhost" id="btnCopy">📋 Копировать</button>
-    <button class="btnGhost" id="btnTxt">⬇ .txt</button>
-    <button class="btnGhost" id="btnMd">⬇ .md</button>
-    <button class="btnGhost" id="btnRe">🔄 Другой вариант</button>
-  </div>
-  <div class="out" id="pmOut"><div class="empty">Пока пусто. Напиши пару слов выше и нажми «СОБРАТЬ ПРОМТ».</div></div>
-</section>
+<div class="catline" id="catLine" style="display:none">Категория: <b id="catName"></b> <span id="catAuto"></span></div>
 
-<section class="card">
-  <h2>История <button class="btnGhost" id="btnClrH" style="float:right;padding:5px 12px;font-size:12px">Очистить</button></h2>
-  <div id="pmHist"><div class="emptyhist">Здесь появятся собранные промты (хранятся в браузере).</div></div>
-</section>
+<div class="bar" id="outBar">
+  <div class="stats" id="pmStats"></div>
+  <button class="mini" id="btnCopy">Копировать</button>
+  <button class="mini" id="btnRe">Другой вариант</button>
+  <button class="mini" id="btnTxt">Скачать .txt</button>
+</div>
+<div class="out" id="pmOut"></div>
 
-<section class="card how">
-  <h2>Как это работает <span>— честно</span></h2>
-  <ol>
-    <li><b>Никакого интернета и внешних ИИ.</b> Промт собирает локальный движок: он определяет категорию по твоим словам, вытаскивает тему и детерминированно (по seed от текста) собирает разделы ТЗ из большой базы формулировок. Одна и та же фраза даёт один и тот же промт; кнопка «Другой вариант» сознательно пересобирает его иначе.</li>
-    <li><b>Строк реально столько, сколько показывает счётчик</b> — по умолчанию 255. Каждая строка — отдельное требование или уточнение, без воды и повторов-заглушек.</li>
-    <li><b>Что делать дальше:</b> копируй промт и вставляй в ChatGPT / Claude / Gemini / любую нейросеть — это готовое ТЗ, из которого обычно получается в разы более серьёзный результат, чем из двух слов.</li>
-    <li><b>Категории:</b> игра, сайт, приложение, история/сценарий, картинка/арт, бот. Можно оставить «Авто» — движок сам поймёт по словам, или выбрать вручную.</li>
-    <li><b>История</b> хранится только в твоём браузере (localStorage), кнопка «Очистить» удаляет её полностью.</li>
-  </ol>
-</section>
-</main>
+<div class="note">
+  Как это работает, честно: генератор — локальный движок, без внешних ИИ и интернета.
+  Он определяет категорию по словам и собирает ТЗ из большой базы требований.
+  Копируй промт и вставляй в ChatGPT / Claude / Gemini — это готовое ТЗ, из которого
+  получается серьёзный результат, а не «простенькая заготовка».
+</div>
+</div>
 <div id="toast"></div>
 <script>
 "use strict";
@@ -714,23 +599,22 @@ qa:[
 /* ============ движок сборки промта ============ */
 function pmFill(s,c){return s.replace(/\{T\}/g,c.T).replace(/\{P\}/g,c.P)}
 function pmK(base,min,max,N){var k=Math.round(base*N/255);if(k<min)k=min;if(k>max)k=max;return k}
-var STYLE_LINES={
-  tz:"Формат: сухое техническое задание — только требования, без вступлений и воды.",
-  detail:"Формат: подробное ТЗ с пояснением, зачем нужен каждый раздел.",
-  creative:"Формат: подробное ТЗ; смелые нестандартные решения помечай словом ИДЕЯ и реализуй их."
-};
-var AI_LINES={
-  any:null,
-  chatgpt:"Аудитория промта: ChatGPT. Учитывай её привычку сокращать: явный запрет на упрощения обязателен.",
-  claude:"Аудитория промта: Claude. Учитывай её аккуратность: проси не выбрасывать «слишком простые» пункты.",
-  gemini:"Аудитория промта: Gemini. Учитывай её многословность: проси сначала код, потом пояснения."
-};
 var CLOSING=[
-"Формат ответа: не задавай уточняющих вопросов — прими разумные допущения и перечисли их в конце.",
-"Ничего не упрощай и не вырезай: если пункт сложный — разбей на подшаги и выполни полностью.",
-"Не заменяй требования примерами-заглушками: каждая функция должна реально работать.",
-"В конце перечисли, что реализовано, и как проверить это за 2 минуты."
+"Не задавай уточняющих вопросов: прими разумные допущения и перечисли их в конце ответа.",
+"Ничего не упрощай и не вырезай: если пункт сложный — разбей его на подшаги и выполни полностью.",
+"Никаких заглушек: каждая функция должна реально работать, каждая кнопка — быть подключена к коду.",
+"Код пиши с комментариями, имена переменных — понятные, ключевые константы — в начале файла.",
+"В конце ответа перечисли: что реализовано и как проверить это за 2 минуты."
 ];
+var PLAN_LINE="Работай по шагам: 1) выведи краткий план (10–15 строк); 2) дай полную реализацию; 3) покажи, как проверить результат.";
+var QUALITY={
+ game:"Планка качества: играбельно, отполировано, проходится от старта до финала — так, чтобы этим можно было гордиться.",
+ website:"Планка качества: выглядит профессионально, все разделы заполнены реальным контентом, ничего пустого.",
+ app:"Планка качества: приложение готово к ежедневному использованию, данные не теряются, ничего пустого.",
+ story:"Планка качества: законченный текст с диалогами и деталями, а не план и не пересказ.",
+ image:"Планка качества: описание настолько точное, что два разных художника нарисуют узнаваемо одинаковый кадр.",
+ bot:"Планка качества: бот ведёт диалог от начала до результата без тупиков и заглушек."
+};
 var SECTIONS={
  game:[
   {t:"ОБЗОР И СЕТТИНГ",pool:"overview",base:8,min:2,max:8},
@@ -786,15 +670,15 @@ var SECTIONS={
 };
 var BANKS={game:GAME,website:SITE,app:APP,story:STORY,image:IMAGE,bot:BOT};
 function pmBuild(opts){
-  var T=opts.T,P=opts.P,cat=opts.cat,N=opts.N,style=opts.style,ai=opts.ai,rnd=opts.rnd;
+  var T=opts.T,P=opts.P,cat=opts.cat,N=opts.N,rnd=opts.rnd;
   var bank=BANKS[cat],defs=SECTIONS[cat];
   var ctx={T:T,P:P,names:[]};
   var lines=[];
-  /* шапка */
+  /* шапка: роль → задача → тема → платформа → порядок работы */
   for(var i=0;i<bank.head.length;i++)lines.push(pmFill(bank.head[i],ctx));
-  lines.push(pmFill(STYLE_LINES[style],ctx));
-  if(AI_LINES[ai])lines.push(AI_LINES[ai]);
-  /* план бюджета строк: шапка+стиль+финал уже заняли часть */
+  lines.push(PLAN_LINE);
+  lines.push(QUALITY[cat]||QUALITY.game);
+  /* план бюджета строк: шапка+план и финал уже заняли часть */
   var used=lines.length+CLOSING.length+3; /* 3 — минимум на чек-лист */
   var budget=N-used;
   /* подбираем количество пунктов по секциям, чтобы влезть в бюджет */
@@ -848,37 +732,24 @@ window.__PM_ENGINE={build:pmBuild,SECTIONS:SECTIONS,BANKS:BANKS,CLOSING:CLOSING}
 <script>
 "use strict";
 /* ============ UI ============ */
-var PM_HKEY="pm_history_v1";
-var PM_IDEAS=[
-"игра по типу зельды, но про космических котов",
-"шутер про зомби в гигантском торговом центре",
-"гонки на летающих коврах по ночному городу",
-"симулятор таксиста в подземном мире",
-"платформер про каплю воды, спасающую реку",
-"метроидвания в теле гигантского робота",
-"сайт-портфолио фотографа гроз",
-"магазин настольных игр с безумным владельцем",
-"приложение-трекер привычек с виртуальным питомцем",
-"приложение для учёта домашних библиотек",
-"история про дракона, который боится огня",
-"детектив в отеле, где все врут",
-"сказка про улитку, которая выиграла марафон",
-"логотип для кофейни «Баньши»",
-"постер для фильма про последний трамвай",
-"бот-напоминайка про питьевую воду с характером"
-];
+var PM_N=255;
+var PM_PLATFORM="браузер (HTML, один файл), запускается двойным кликом";
+var PM_STATE={variant:0,lastCat:null,lastText:null};
 function pmToast(msg){
   var t=pm$("#toast");t.textContent=msg;t.classList.add("show");
   clearTimeout(pmToast._t);pmToast._t=setTimeout(function(){t.classList.remove("show")},2200);
 }
 function pmDetectAndShow(){
   var txt=pm$("#pmInput").value.trim();
-  var sel=pm$("#catSel").value;
-  var cat=sel==="auto"?(txt?pmDetectCat(txt):"game"):sel;
+  var cat=txt?pmDetectCat(txt):"game";
   PM_STATE.lastCat=cat;
-  var b=pm$("#catBadge");
-  b.style.display="inline-block";
-  b.textContent="Категория: "+PM_CATS[cat].name+(sel==="auto"?" (авто)":"");
+  if(txt){
+    pm$("#catLine").style.display="block";
+    pm$("#catName").textContent=PM_CATS[cat].name;
+    pm$("#catAuto").textContent="— определено автоматически";
+  }else{
+    pm$("#catLine").style.display="none";
+  }
   return cat;
 }
 function pmGenerate(newVariant){
@@ -886,17 +757,14 @@ function pmGenerate(newVariant){
   if(!txt){pmToast("Сначала напиши пару слов — например «игра по типу зельды»");pm$("#pmInput").focus();return}
   if(newVariant)PM_STATE.variant++;
   var cat=pmDetectAndShow();
-  var N=parseInt(pm$("#lenRange").value,10);
   var seed=(hashStr(txt.toLowerCase())+PM_STATE.variant*7919)>>>0;
   var rnd=mulberry32(seed);
   var lines=window.__PM_ENGINE.build({
-    T:txt,P:pm$("#platSel").value,cat:cat,N:N,
-    style:pm$("#styleSel").value,ai:pm$("#aiSel").value,rnd:rnd
+    T:txt,P:PM_PLATFORM,cat:cat,N:PM_N,rnd:rnd
   });
   PM_STATE.lastText=lines;
   pmRenderOut(lines);
-  pmSaveHistory({t:txt,cat:cat,n:lines.length,when:Date.now(),text:lines.join("\n")});
-  pmToast("Промт собран: "+lines.length+" строк. Копируй и вставляй в нейросеть.");
+  pmToast(newVariant?"Пересобрано другим вариантом: "+lines.length+" строк":"Промт собран: "+lines.length+" строк. Копируй и вставляй в нейросеть.");
 }
 function pmRenderOut(lines){
   var out=pm$("#pmOut");
@@ -906,28 +774,10 @@ function pmRenderOut(lines){
     html+='<div class="'+cls+'"><span class="no">'+(i+1)+'</span><span class="tx">'+pmEsc(lines[i])+"</span></div>";
   }
   out.innerHTML=html;
+  out.style.display="block";
   pm$("#outBar").style.display="flex";
   var words=lines.join(" ").split(/\s+/).filter(Boolean).length;
   pm$("#pmStats").textContent="строк: "+lines.length+" · слов: "+words+" · символов: "+lines.join("\n").length;
-}
-function pmSaveHistory(e){
-  var h=lsGet(PM_HKEY,[]);
-  h.unshift(e);
-  if(h.length>10)h=h.slice(0,10);
-  lsSet(PM_HKEY,h);
-  pmRenderHistory();
-}
-function pmRenderHistory(){
-  var h=lsGet(PM_HKEY,[]),el=pm$("#pmHist");
-  if(!h.length){el.innerHTML='<div class="emptyhist">Здесь появятся собранные промты (хранятся в браузере).</div>';return}
-  var html="";
-  for(var i=0;i<h.length;i++){
-    var d=new Date(h[i].when);
-    var when=d.getDate()+"."+String(d.getMonth()+1).padStart(2,"0")+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
-    html+='<div class="histrow" data-i="'+i+'" title="Открыть"><div class="ht"><b>'+pmEsc(h[i].t)+'</b><span>'+
-      PM_CATS[h[i].cat].name+" · "+h[i].n+" строк · "+when+'</span></div><button class="del" data-del="'+i+'" title="Удалить">✕</button></div>';
-  }
-  el.innerHTML=html;
 }
 function pmCopy(){
   if(!PM_STATE.lastText){pmToast("Сначала собери промт");return}
@@ -938,28 +788,24 @@ function pmCopy(){
       var ta=document.createElement("textarea");ta.value=text;
       ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);
       ta.select();var ok=document.execCommand("copy");document.body.removeChild(ta);
-      if(ok)done();else pmToast("Не удалось скопировать — выдели текст в поле и Ctrl+C");
+      if(ok)done();else pmToast("Не удалось скопировать — выдели текст и Ctrl+C");
     }catch(e){pmToast("Не удалось скопировать — выдели текст и Ctrl+C")}
   };
   if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(done,fail);
   }else fail();
 }
-function pmDownload(ext){
+function pmDownload(){
   if(!PM_STATE.lastText){pmToast("Сначала собери промт");return}
   try{
     var text=PM_STATE.lastText.join("\n");
-    if(ext==="md"){
-      var md="# Промт: "+pm$("#pmInput").value.trim()+"\n\n```\n"+text+"\n```\n";
-      text=md;
-    }
     var blob=new Blob([text],{type:"text/plain;charset=utf-8"});
     var a=document.createElement("a");
     a.href=URL.createObjectURL(blob);
-    a.download="prompt-master-"+Date.now()+"."+ext;
+    a.download="prompt-master-"+Date.now()+".txt";
     document.body.appendChild(a);a.click();document.body.removeChild(a);
     setTimeout(function(){URL.revokeObjectURL(a.href)},800);
-    pmToast("Файл ."+ext+" скачан ✓");
+    pmToast("Файл .txt скачан ✓");
   }catch(e){pmToast("Скачивание не сработало в этом браузере")}
 }
 /* ---- события ---- */
@@ -967,52 +813,15 @@ document.addEventListener("DOMContentLoaded",function(){
   pm$("#btnGo").addEventListener("click",function(){pmGenerate(false)});
   pm$("#btnRe").addEventListener("click",function(){pmGenerate(true)});
   pm$("#btnCopy").addEventListener("click",pmCopy);
-  pm$("#btnTxt").addEventListener("click",function(){pmDownload("txt")});
-  pm$("#btnMd").addEventListener("click",function(){pmDownload("md")});
-  pm$("#btnIdea").addEventListener("click",function(){
-    var cur=pm$("#pmInput").value.trim();
-    var pool=PM_IDEAS.filter(function(x){return x!==cur});
-    pm$("#pmInput").value=pool[Math.floor(Math.random()*pool.length)];
-    pmDetectAndShow();
-    pmToast("Идея подставлена — жми «СОБРАТЬ ПРОМТ»");
-  });
-  var lr=pm$("#lenRange");
-  lr.addEventListener("input",function(){pm$("#lenVal").textContent=lr.value});
+  pm$("#btnTxt").addEventListener("click",pmDownload);
   pm$("#pmInput").addEventListener("input",pmDetectAndShow);
-  pm$("#catSel").addEventListener("change",pmDetectAndShow);
-  pm$$(".chip").forEach(function(ch){
-    ch.addEventListener("click",function(){
-      pm$("#pmInput").value=ch.getAttribute("data-ex");
-      pmDetectAndShow();pm$("#pmInput").focus();
-    });
-  });
-  pm$("#pmHist").addEventListener("click",function(ev){
-    var del=ev.target.closest("[data-del]");
-    if(del){
-      ev.stopPropagation();
-      var h=lsGet(PM_HKEY,[]);h.splice(parseInt(del.getAttribute("data-del"),10),1);
-      lsSet(PM_HKEY,h);pmRenderHistory();pmToast("Запись удалена");return;
-    }
-    var row=ev.target.closest(".histrow");
-    if(row){
-      var h=lsGet(PM_HKEY,[]),e=h[parseInt(row.getAttribute("data-i"),10)];
-      if(!e)return;
-      pm$("#pmInput").value=e.t;pmDetectAndShow();
-      PM_STATE.lastText=e.text.split("\n");pmRenderOut(PM_STATE.lastText);
-      pmToast("Загружено из истории");
-    }
-  });
-  pm$("#btnClrH").addEventListener("click",function(){
-    lsSet(PM_HKEY,[]);pmRenderHistory();pmToast("История очищена");
-  });
   pmDetectAndShow();
-  pmRenderHistory();
 });
 window.__PM.generate=pmGenerate;
 window.__PM.renderOut=pmRenderOut;
-window.__PM.IDEAS=PM_IDEAS;
 window.__PM.toast=pmToast;
-window.PROMPT_MASTER={v:"1.0",generate:pmGenerate,renderOut:pmRenderOut};
+window.__PM.N=PM_N;
+window.PROMPT_MASTER={v:"2.0",generate:pmGenerate,renderOut:pmRenderOut};
 </script>
 </body>
 </html>
