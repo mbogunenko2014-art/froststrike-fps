@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AI VISION — камера и AI-ассистент</title>
+<style>
+:root{
+  --bg:#050608;--bg2:#0b0d12;--panel:rgba(18,22,30,.72);--panel2:rgba(28,34,46,.6);
+  --line:rgba(255,255,255,.09);--tx:#f4f6fa;--dim:#8b93a3;--acc:#3fa9ff;--acc2:#7cc7ff;
+  --ok:#38d982;--err:#ff5c5c;--r:14px
+}
+*{box-sizing:border-box;margin:0;padding:0}
+::selection{background:var(--acc);color:#fff}
+html,body{height:100%}
+body{background:var(--bg);color:var(--tx);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;overflow:hidden}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;transition:.18s}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#222a36;border-radius:4px}
+
+/* ---------- каркас ---------- */
+#app{display:flex;flex-direction:column;height:100dvh;max-width:1100px;margin:0 auto}
+#views{flex:1;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;display:none;flex-direction:column;overflow:hidden}
+.view.on{display:flex;animation:vIn .25s ease-out}
+@keyframes vIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.view.on{animation:none}}
+.vhead{padding:14px 18px 10px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.vhead h2{font-size:17px;font-weight:700;letter-spacing:.3px}
+.vhead .sp{flex:1}
+.vbody{flex:1;overflow:auto;padding:14px 18px 20px}
+#nav{flex:0 0 auto;display:flex;border-top:1px solid var(--line);background:rgba(8,10,14,.9);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);padding-bottom:env(safe-area-inset-bottom)}
+#nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 10px;
+  color:var(--dim);font-size:10.5px;letter-spacing:.3px}
+#nav button .ic{font-size:19px;line-height:1}
+#nav button.on{color:var(--acc)}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);
+  border-radius:999px;padding:5px 12px;font-size:12px;color:var(--dim)}
+.chip b{color:var(--tx)}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);color:var(--tx);
+  padding:10px 16px;font-size:13.5px;font-weight:600}
+.btn:hover{border-color:var(--acc)}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#031018}
+.btn.acc:hover{filter:brightness(1.12)}
+.btn.danger{color:var(--err);border-color:rgba(255,92,92,.4)}
+.btn:disabled{opacity:.4;cursor:default}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:11.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+.field input,.field select,textarea{width:100%;background:#0d1016;border:1px solid var(--line);border-radius:10px;
+  color:var(--tx);padding:11px 12px;font-size:14px;outline:none;font-family:inherit}
+.field input:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(63,169,255,.14)}
+.hint{color:var(--dim);font-size:12px;line-height:1.55;margin-top:6px}
+.note{color:var(--dim);font-size:12.5px;line-height:1.6;border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%) translateY(14px);background:#141a24;
+  border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:10px 18px;font-size:13.5px;opacity:0;
+  pointer-events:none;transition:.25s;z-index:200;max-width:88vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.glass{background:var(--panel);border:1px solid var(--line);border-radius:18px;
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+
+/* ---------- камера ---------- */
+#camWrap{flex:1;position:relative;background:#000;overflow:hidden}
+#camVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(var(--dz,1))}
+#camCanvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+#camMsg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;text-align:center;padding:24px;color:var(--dim);font-size:14px;line-height:1.6;z-index:5}
+#camMsg b{color:var(--tx)}
+#grid{position:absolute;inset:0;pointer-events:none;opacity:0;transition:.2s;z-index:2}
+#grid.on{opacity:.55}
+#grid::before{content:"";position:absolute;left:33.33%;top:0;bottom:0;width:1px;background:#fff}
+#grid::after{content:"";position:absolute;left:66.66%;top:0;bottom:0;width:1px;background:#fff}
+#grid i{position:absolute;left:0;right:0;height:1px;background:#fff}
+#grid i:nth-child(1){top:33.33%}#grid i:nth-child(2){top:66.66%}
+#focusRing{position:absolute;width:72px;height:72px;border:2px solid var(--acc2);border-radius:50%;
+  transform:translate(-50%,-50%);opacity:0;pointer-events:none;z-index:4;transition:opacity .4s}
+#flashFx{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6;transition:opacity .28s}
+.camTop{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:12px 14px;z-index:7;
+  background:linear-gradient(rgba(0,0,0,.55),transparent)}
+.modePills{display:flex;gap:6px;flex-wrap:wrap}
+.modePills button{background:rgba(10,14,20,.6);border:1px solid var(--line);border-radius:999px;color:var(--dim);
+  padding:6px 13px;font-size:12px;backdrop-filter:blur(10px)}
+.modePills button.on{color:#031018;background:var(--acc);border-color:var(--acc);font-weight:700}
+.camTop .sp{flex:1}
+.iconbtn{width:40px;height:40px;border-radius:50%;background:rgba(10,14,20,.6);border:1px solid var(--line);
+  color:var(--tx);font-size:17px;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(10px)}
+.iconbtn:hover{border-color:var(--acc)}
+.iconbtn.on{background:var(--acc);color:#031018;border-color:var(--acc)}
+.camBottom{position:absolute;bottom:0;left:0;right:0;padding:12px 16px calc(16px + env(safe-area-inset-bottom));z-index:7;
+  background:linear-gradient(transparent,rgba(0,0,0,.6))}
+.zoomRow{display:flex;justify-content:center;gap:8px;margin-bottom:12px}
+.zoomRow button{min-width:40px;height:40px;border-radius:50%;background:rgba(10,14,20,.55);border:1px solid var(--line);
+  color:var(--tx);font-size:12.5px;font-weight:700;backdrop-filter:blur(10px)}
+.zoomRow button.on{background:#fff;color:#000;border-color:#fff}
+.shutterRow{display:flex;align-items:center;justify-content:space-between}
+.shutter{width:70px;height:70px;border-radius:50%;background:#fff;border:4px solid rgba(255,255,255,.35);
+  position:relative;transition:.12s}
+.shutter:active{transform:scale(.92)}
+.shutter.rec{background:var(--err);border-radius:16px}
+#lastThumb{width:52px;height:52px;border-radius:12px;object-fit:cover;border:2px solid var(--line);background:#111}
+#recTime{position:absolute;top:64px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);border:1px solid var(--line);
+  border-radius:999px;padding:4px 14px;font-size:12.5px;color:#fff;z-index:7;display:none;align-items:center;gap:7px}
+#recTime i{width:9px;height:9px;border-radius:50%;background:var(--err);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+#aiBadge{position:absolute;top:64px;right:14px;z-index:7;display:none;align-items:center;gap:8px;
+  background:rgba(63,169,255,.16);border:1px solid var(--acc);border-radius:999px;padding:6px 14px;font-size:12px;color:var(--acc2);
+  backdrop-filter:blur(10px)}
+#aiBadge i{width:9px;height:9px;border-radius:50%;background:var(--acc);animation:blink 1s infinite}
+#timerBig{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:88px;font-weight:800;
+  color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.7);z-index:8;pointer-events:none}
+
+/* ---------- live ai ---------- */
+#liveFeed{flex:0 0 auto;position:relative;background:#000;aspect-ratio:4/3;max-height:46vh;overflow:hidden}
+#liveFeed video{width:100%;height:100%;object-fit:cover}
+#liveScan{position:absolute;inset:0;pointer-events:none;opacity:0;transition:.3s;
+  background:linear-gradient(rgba(63,169,255,0) 0%,rgba(63,169,255,.18) 50%,rgba(63,169,255,0) 100%);
+  background-size:100% 220px;background-repeat:no-repeat;animation:scan 1.6s linear infinite}
+@keyframes scan{from{background-position:0 -220px}to{background-position:0 110%}}
+.obsList{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.obs{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.55}
+.obs .t{color:var(--dim);font-size:11px;margin-bottom:4px;display:flex;justify-content:space-between;gap:8px}
+.obs .q{color:var(--acc2);font-size:12.5px;margin-bottom:5px}
+
+/* ---------- чат ---------- */
+#chatMsgs{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:82%;border-radius:16px;padding:10px 14px;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.msg.user{align-self:flex-end;background:var(--acc);color:#031018;border-bottom-right-radius:5px}
+.msg.ai{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:5px}
+.msg img{max-width:220px;border-radius:10px;margin-top:8px;display:block}
+.msg.err{background:rgba(255,92,92,.12);border-color:rgba(255,92,92,.4);color:#ffb3b3}
+.msg audio{width:100%;max-width:220px;margin-top:8px}
+.chatBar{flex:0 0 auto;display:flex;align-items:flex-end;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line);background:rgba(8,10,14,.9)}
+.chatBar textarea{flex:1;resize:none;min-height:44px;max-height:110px;border-radius:14px;font-size:14px;padding:11px 13px}
+.chatBar .iconbtn{flex:0 0 auto}
+.quickRow{display:flex;gap:7px;overflow-x:auto;padding:8px 12px;flex:0 0 auto;border-top:1px solid var(--line);scrollbar-width:none}
+.quickRow::-webkit-scrollbar{display:none}
+.quickRow button{flex:0 0 auto;background:var(--panel2);border:1px solid var(--line);border-radius:999px;
+  padding:7px 13px;font-size:12.5px;color:var(--dim)}
+.quickRow button:hover{color:var(--tx);border-color:var(--acc)}
+.attachChip{display:flex;align-items:center;gap:8px;margin:0 12px;padding:6px 0}
+.attachChip img{width:44px;height:44px;border-radius:8px;object-fit:cover}
+.attachChip .nm{flex:1;color:var(--dim);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- студия ---------- */
+#stWrap{flex:0 0 auto;position:relative;background:#000;min-height:220px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#stCanvas{max-width:100%;max-height:52vh;display:block}
+.stTools{flex:1;overflow:auto;padding:12px 16px 20px}
+.toolRow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.toolRow .btn{padding:8px 13px;font-size:12.5px}
+.toolRow .btn.on{background:var(--acc);border-color:var(--acc);color:#031018}
+.slRow{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.slRow label{flex:0 0 110px;color:var(--dim);font-size:12px}
+.slRow input{flex:1;accent-color:var(--acc)}
+.slRow .val{flex:0 0 40px;text-align:right;font-size:12px;color:var(--tx)}
+#stEmpty{color:var(--dim);text-align:center;font-size:13.5px;line-height:1.6;padding:30px 20px}
+
+/* ---------- галерея ---------- */
+#galGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.gItem{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#0d1016;border:1px solid var(--line)}
+.gItem img{width:100%;height:100%;object-fit:cover;display:block}
+.gItem .dur{position:absolute;bottom:5px;right:6px;background:rgba(0,0,0,.65);border-radius:6px;padding:2px 7px;font-size:10.5px}
+.gItem video{width:100%;height:100%;object-fit:cover}
+.gEmpty{color:var(--dim);text-align:center;padding:50px 20px;font-size:13.5px;line-height:1.7}
+#viewer{position:fixed;inset:0;background:rgba(3,4,6,.94);z-index:150;display:none;flex-direction:column}
+#viewer.on{display:flex;animation:vIn .2s ease-out}
+#viewer .vw{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:14px}
+#viewer img,#viewer video{max-width:100%;max-height:100%;border-radius:12px}
+#viewer .vbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px 14px calc(14px + env(safe-area-inset-bottom))}
+@media(max-width:600px){
+  .vhead{padding:12px 14px 8px}.vbody{padding:12px 14px 18px}
+  #nav button{font-size:9.5px}#nav button .ic{font-size:17px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<!-- ================= КАМЕРА ================= -->
+<section class="view on" id="v-cam">
+  <div id="camWrap">
+    <video id="camVideo" autoplay playsinline muted></video>
+    <canvas id="camCanvas"></canvas>
+    <div id="grid"><i></i><i></i></div>
+    <div id="focusRing"></div>
+    <div id="flashFx"></div>
+    <div id="timerBig"></div>
+    <div id="camMsg"><b>Камера выключена</b><span id="camMsgText">Нажми «Включить камеру» — браузер спросит разрешение.</span>
+      <button class="btn acc" id="btnCamOn">Включить камеру</button></div>
+    <div id="recTime"><i></i><span>00:00</span></div>
+    <div id="aiBadge"><i></i>AI анализирует…</div>
+    <div class="camTop">
+      <div class="modePills" id="modePills">
+        <button data-mode="photo" class="on">Фото</button>
+        <button data-mode="video">Видео</button>
+        <button data-mode="night">Ночь</button>
+        <button data-mode="portrait">Портрет</button>
+      </div>
+      <div class="sp"></div>
+      <button class="iconbtn" id="btnGrid" title="Сетка">#</button>
+      <button class="iconbtn" id="btnTimer" title="Таймер">⏱</button>
+      <button class="iconbtn" id="btnTorch" title="Вспышка" style="display:none">⚡</button>
+      <button class="iconbtn" id="btnFlip" title="Сменить камеру">🔄</button>
+    </div>
+    <div class="camBottom">
+      <div class="zoomRow" id="zoomRow"></div>
+      <div class="shutterRow">
+        <button class="iconbtn" id="btnAskShot" title="Спросить AI об этом кадре">🤖</button>
+        <button class="shutter" id="btnShutter" title="Снять"></button>
+        <img id="lastThumb" alt="последний кадр" title="Галерея">
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LIVE AI ================= -->
+<section class="view" id="v-live">
+  <div class="vhead"><h2>Live AI</h2><div class="sp"></div>
+    <button class="btn acc" id="btnLiveToggle">Запустить</button></div>
+  <div class="vbody">
+    <div id="liveFeed"><video id="liveVideo" autoplay playsinline muted></video>
+      <div id="liveScan"></div></div>
+    <div id="liveEmpty" class="hint" style="margin-top:12px">
+      Live AI включает камеру и периодически отправляет кадры в нейросеть.
+      Нужен настроенный API — см. вкладку «Настройки». Всё остальное — честный анализ кадра, без выдумок.</div>
+    <div class="quickRow" style="border:none;padding:10px 0 0">
+      <button data-q="Опиши всё, что видишь вокруг.">Опиши сцену</button>
+      <button data-q="Какие объекты на кадре? Перечисли списком.">Объекты</button>
+      <button data-q="Переведи весь видимый текст на русский.">Перевести текст</button>
+      <button data-q="Что происходит на этом кадре?">Что происходит?</button>
+      <button data-q="Объясни подробно, как работает то, что в кадре.">Как это работает</button>
+    </div>
+    <div class="obsList" id="obsList"></div>
+  </div>
+</section>
+
+<!-- ================= АССИСТЕНТ (ЧАТ) ================= -->
+<section class="view" id="v-chat">
+  <div class="vhead"><h2>AI-ассистент</h2><div class="sp"></div>
+    <button class="iconbtn" id="btnSpeakTgl" title="Озвучивать ответы">🔊</button>
+    <button class="iconbtn" id="btnChatClear" title="Очистить чат">🗑</button></div>
+  <div id="chatMsgs"></div>
+  <div id="attachRow"></div>
+  <div class="quickRow" id="chatQuick">
+    <button data-q="Что я сейчас вижу? Сделай снимок с камеры и опиши.">📸 Что я вижу?</button>
+    <button data-q="Переведи текст, если он есть на снимке.">🔤 Перевести текст</button>
+    <button data-q="Что это за объект? Объясни простыми словами.">❓ Что это</button>
+  </div>
+  <div class="chatBar">
+    <button class="iconbtn" id="btnAttachCam" title="Снимок с камеры">📷</button>
+    <button class="iconbtn" id="btnAttachGal" title="Фото из галереи">🖼</button>
+    <textarea id="chatInput" placeholder="Спроси о чём угодно…" rows="1"></textarea>
+    <button class="iconbtn" id="btnMic" title="Голосовой ввод">🎙</button>
+    <button class="iconbtn acc" id="btnSend" title="Отправить">➤</button>
+  </div>
+</section>
+
+<!-- ================= AI СТУДИЯ ================= -->
+<section class="view" id="v-studio">
+  <div class="vhead"><h2>AI Studio</h2><div class="sp"></div>
+    <button class="btn" id="btnStLoad">Открыть фото</button>
+    <button class="btn acc" id="btnStSave" style="display:none">Сохранить</button></div>
+  <div id="stWrap"><div id="stEmpty">Открой фото из галереи или сделай новый снимок.<br>Все инструменты — настоящее чтение и запись пикселей на canvas, без фейков.</div>
+    <canvas id="stCanvas"></canvas></div>
+  <div class="stTools" id="stTools" style="display:none">
+    <div class="toolRow">
+      <button class="btn acc" id="btnStAuto">Авто-улучшение</button>
+      <button class="btn" id="btnStSharp">Резкость</button>
+      <button class="btn" id="btnStDenoise">Шумоподавление</button>
+      <button class="btn" id="btnStUpscale">Увеличить 2×</button>
+      <button class="btn" id="btnStBgBlur">Размыть фон</button>
+      <button class="btn" id="btnStBgCut">Убрать фон</button>
+      <button class="btn" id="btnStHeal">Убрать объект (кисть)</button>
+      <button class="btn danger" id="btnStUndo">↩ Отменить</button>
+    </div>
+    <div class="toolRow" id="stFilters">
+      <button class="btn" data-f="gray">Ч/Б</button>
+      <button class="btn" data-f="sepia">Сепия</button>
+      <button class="btn" data-f="cool">Холод</button>
+      <button class="btn" data-f="warm">Тепло</button>
+      <button class="btn" data-f="vivid">Вивид</button>
+      <button class="btn" data-f="night">Ночь</button>
+    </div>
+    <div class="slRow"><label>Яркость</label><input type="range" id="stB" min="-100" max="100" value="0"><span class="val" id="stBv">0</span></div>
+    <div class="slRow"><label>Контраст</label><input type="range" id="stC" min="-100" max="100" value="0"><span class="val" id="stCv">0</span></div>
+    <div class="slRow"><label>Насыщенность</label><input type="range" id="stS" min="-100" max="100" value="0"><span class="val" id="stSv">0</span></div>
+    <div class="slRow"><label>Тепло/холод</label><input type="range" id="stT" min="-100" max="100" value="0"><span class="val" id="stTv">0</span></div>
+    <div class="hint">«Убрать фон»: кликни по фону на фото — похожие цвета станут прозрачными, при сохранении заменятся на чёрный. «Убрать объект»: води кистью по ненужному — область зальётся усреднённым цветом соседей (честный локальный ретач, не магия).</div>
+  </div>
+</section>
+
+<!-- ================= ГАЛЕРЕЯ ================= -->
+<section class="view" id="v-gal">
+  <div class="vhead"><h2>Галерея</h2><div class="sp"></div><span class="chip" id="galCount"></span></div>
+  <div class="vbody"><div id="galGrid"></div><div id="galEmpty" class="gEmpty">Пока пусто.<br>Сфотографируй что-нибудь на вкладке «Камера».</div></div>
+</section>
+
+<!-- ================= НАСТРОЙКИ ================= -->
+<section class="view" id="v-set">
+  <div class="vhead"><h2>Настройки</h2></div>
+  <div class="vbody">
+    <h3 style="font-size:14px;margin:4px 0 12px">AI-сервис (настоящий, нужен твой ключ)</h3>
+    <div class="field"><label>Адрес API (OpenAI-совместимый)</label>
+      <input id="cfgUrl" placeholder="https://api.openai.com/v1"></div>
+    <div class="field"><label>API-ключ</label>
+      <input id="cfgKey" type="password" placeholder="sk-…"></div>
+    <div class="field"><label>Модель с зрением</label>
+      <input id="cfgModel" placeholder="gpt-4o-mini"></div>
+    <div class="hint">Ключ хранится только в этом браузере (localStorage) и уходит только на указанный адрес.
+      Без ключа ассистент честно скажет, что AI не настроен, — никаких выдуманных ответов.</div>
+    <div class="field" style="margin-top:16px"><label>Голос ответов</label>
+      <select id="cfgVoice"></select></div>
+    <div class="toolRow" style="margin-top:6px">
+      <button class="btn acc" id="btnCfgSave">Сохранить настройки</button>
+      <button class="btn" id="btnCfgTest">Проверить связь</button>
+    </div>
+    <h3 style="font-size:14px;margin:20px 0 12px">Камера</h3>
+    <div class="toolRow">
+      <button class="btn" id="btnCfgGrid">Сетка: вкл/выкл</button>
+      <button class="btn" id="btnCfgTimer">Таймер: <span id="cfgTimerVal">выкл</span></button>
+    </div>
+    <div class="note">
+      Честно о возможностях: камера, съёмка фото/видео, галерея, студия и голос — настоящие браузерные API.
+      Портрет — размытие краёв кадра, Ночь — накопление кадров, это реальные, но простые алгоритмы.
+      Распознавание объектов и текста делает нейросеть по твоему API-ключу; без ключа эти функции просят настройку.
+      Распознавание речи (Web Speech API) работает в Chrome/Edge/Safari; где нет — приложение скажет об этом.
+    </div>
+  </div>
+</section>
+
+<nav id="nav">
+  <button data-v="cam" class="on"><span class="ic">📷</span>Камера</button>
+  <button data-v="live"><span class="ic">📡</span>Live AI</button>
+  <button data-v="chat"><span class="ic">🤖</span>Ассистент</button>
+  <button data-v="studio"><span class="ic">✨</span>Студия</button>
+  <button data-v="gal"><span class="ic">🖼</span>Галерея</button>
+  <button data-v="set"><span class="ic">⚙️</span>Настройки</button>
+</nav>
+</div>
+<div id="viewer"><div class="vw" id="viewerBody"></div>
+  <div class="vbar">
+    <button class="btn" id="vwToChat">→ В чат</button>
+    <button class="btn" id="vwToStudio">→ В студию</button>
+    <button class="btn" id="vwDl">Скачать</button>
+    <button class="btn danger" id="vwDel">Удалить</button>
+    <button class="btn" id="vwClose">Закрыть</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<input type="file" id="stFile" accept="image/*" style="display:none">
+<script>
+"use strict";
+/* ============ ядро: утилиты, навигация, настройки, хранилище ============ */
+function $(s){return document.querySelector(s)}
+function $$(s){return Array.prototype.slice.call(document.querySelectorAll(s))}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function toast(msg){var t=$("#toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove("show")},2400)}
+function tsStr(ts){var d=new Date(ts);function p(x){return x<10?"0"+x:x}
+  return p(d.getDate())+"."+p(d.getMonth()+1)+" "+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds())}
+function fmtDur(sec){var m=Math.floor(sec/60),s=Math.round(sec%60);
+  return (m<10?"0":"")+m+":"+(s<10?"0":"")+s}
+
+/* ---- навигация ---- */
+var VIEWS=["cam","live","chat","studio","gal","set"];
+function showView(v){
+  VIEWS.forEach(function(x){$("#v-"+x).classList.toggle("on",x===v)});
+  $$("#nav button").forEach(function(b){b.classList.toggle("on",b.dataset.v===v)});
+  if(v==="gal")AV.gallery.render();
+  if(v==="chat")AV.chat.scroll();
+}
+$$("#nav button").forEach(function(b){b.addEventListener("click",function(){showView(b.dataset.v)})});
+
+/* ---- настройки ---- */
+var CFG=lsGet("av_cfg",{url:"https://api.openai.com/v1",key:"",model:"gpt-4o-mini",voice:"",grid:true,timer:0});
+function cfgSave(){
+  CFG.url=($("#cfgUrl").value||"").trim().replace(/\/+$/,"");
+  CFG.key=($("#cfgKey").value||"").trim();
+  CFG.model=($("#cfgModel").value||"").trim();
+  CFG.voice=$("#cfgVoice").value||"";
+  lsSet("av_cfg",CFG);
+  AV.voice.loadVoices();
+  toast("Настройки сохранены ✓");
+}
+function cfgLoad(){
+  $("#cfgUrl").value=CFG.url||"";
+  $("#cfgKey").value=CFG.key||"";
+  $("#cfgModel").value=CFG.model||"";
+  $("#cfgTimerVal").textContent=CFG.timer?CFG.timer+" с":"выкл";
+}
+$("#btnCfgSave").addEventListener("click",cfgSave);
+$("#btnCfgGrid").addEventListener("click",function(){CFG.grid=!CFG.grid;lsSet("av_cfg",CFG);
+  $("#grid").classList.toggle("on",CFG.grid);toast("Сетка: "+(CFG.grid?"вкл":"выкл"))});
+$("#btnCfgTimer").addEventListener("click",function(){
+  var seq=[0,3,10];CFG.timer=seq[(seq.indexOf(CFG.timer)+1)%3];lsSet("av_cfg",CFG);
+  $("#cfgTimerVal").textContent=CFG.timer?CFG.timer+" с":"выкл"});
+
+/* ---- хранилище галереи (IndexedDB) ---- */
+function avOpenDB(){
+  return new Promise(function(res,rej){
+    if(!window.indexedDB){rej(new Error("IndexedDB недоступен"));return}
+    var rq=indexedDB.open("ai-vision",1);
+    rq.onupgradeneeded=function(){rq.result.createObjectStore("media",{keyPath:"id"})};
+    rq.onsuccess=function(){res(rq.result)};
+    rq.onerror=function(){rej(rq.error)};
+  });
+}
+var AV=window.AV={cfg:CFG,showView:showView,$:$,$$:$$,esc:esc,toast:toast,tsStr:tsStr,fmtDur:fmtDur,
+  lastShot:null,
+  gallery:{
+    db:null,
+    ready:function(){var g=this;if(g.db)return Promise.resolve(g.db);
+      return avOpenDB().then(function(d){g.db=d;return d})},
+    add:function(rec){return this.ready().then(function(db){return new Promise(function(res,rej){
+      var tx=db.transaction("media","readwrite");tx.objectStore("media").put(rec);
+      tx.oncomplete=function(){res(rec.id)};tx.onerror=function(){rej(tx.error)}})})},
+    all:function(){return this.ready().then(function(db){return new Promise(function(res,rej){
+      var tx=db.transaction("media","readonly");var rq=tx.objectStore("media").getAll();
+      rq.onsuccess=function(){res((rq.result||[]).sort(function(a,b){return b.ts-a.ts}))};
+      rq.onerror=function(){rej(rq.error)}})})},
+    get:function(id){return this.ready().then(function(db){return new Promise(function(res,rej){
+      var rq=db.transaction("media","readonly").objectStore("media").get(id);
+      rq.onsuccess=function(){res(rq.result)};rq.onerror=function(){rej(rq.error)}})})},
+    del:function(id){return this.ready().then(function(db){return new Promise(function(res,rej){
+      var tx=db.transaction("media","readwrite");tx.objectStore("media").delete(id);
+      tx.oncomplete=function(){res()};tx.onerror=function(){rej(tx.error)}})})}
+  }
+};
+</script>
+<script>
+"use strict";
+/* ============ камера: getUserMedia, режимы, съёмка ============ */
+AV.camera={
+  stream:null,video:null,mode:"photo",facing:"environment",zoom:1,zoomKind:"dig",zoomSteps:[1],
+  devices:[],devIdx:0,recorder:null,recChunks:[],recT0:0,recTimer:null,torch:false,
+  init:function(){
+    var c=this;
+    c.video=$("#camVideo");
+    $("#btnCamOn").addEventListener("click",function(){c.start()});
+    $("#btnFlip").addEventListener("click",function(){c.flip()});
+    $("#btnShutter").addEventListener("click",function(){c.shutter()});
+    $("#btnGrid").addEventListener("click",function(){CFG.grid=!CFG.grid;lsSet("av_cfg",CFG);
+      $("#grid").classList.toggle("on",CFG.grid);toast("Сетка: "+(CFG.grid?"вкл":"выкл"))});
+    $("#btnTimer").addEventListener("click",function(){
+      var seq=[0,3,10];CFG.timer=seq[(seq.indexOf(CFG.timer)+1)%3];lsSet("av_cfg",CFG);
+      $("#cfgTimerVal").textContent=CFG.timer?CFG.timer+" с":"выкл";
+      toast("Таймер: "+(CFG.timer?CFG.timer+" с":"выкл"))});
+    $("#btnTorch").addEventListener("click",function(){c.torchToggle()});
+    $$("#modePills button").forEach(function(b){b.addEventListener("click",function(){
+      c.setMode(b.dataset.mode)})});
+    c.video.addEventListener("click",function(e){c.tapFocus(e)});
+    $("#lastThumb").addEventListener("click",function(){showView("gal")});
+    $("#btnAskShot").addEventListener("click",function(){c.askAboutShot()});
+    $("#grid").classList.toggle("on",!!CFG.grid);
+    if(navigator.mediaDevices&&navigator.mediaDevices.enumerateDevices){
+      navigator.mediaDevices.enumerateDevices().then(function(ds){
+        c.devices=ds.filter(function(d){return d.kind==="videoinput"});
+        $("#btnFlip").style.display=c.devices.length>1?"":"none";
+      }).catch(function(){});
+    }
+    document.addEventListener("visibilitychange",function(){
+      if(document.hidden&&c.recorder){c.stopRec()}
+    });
+  },
+  err:function(msg){$("#camMsgText").textContent=msg;$("#camMsg").style.display="flex"},
+  okState:function(){$("#camMsg").style.display="none"},
+  start:function(){
+    var c=this;
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+      c.err("Этот браузер не поддерживает доступ к камере (getUserMedia). Попробуй Chrome, Edge или Safari.");return}
+    $("#camMsgText").textContent="Запрашиваю разрешение…";
+    $("#camMsg").style.display="flex";
+    var constraints={audio:true,video:{facingMode:c.facing,width:{ideal:1920},height:{ideal:1080}}};
+    navigator.mediaDevices.getUserMedia(constraints).then(function(st){
+      c.stream=st;c.video.srcObject=st;c.video.style.display="";c.okState();
+      c.readCaps();
+    }).catch(function(e){
+      var m="Не удалось включить камеру: "+(e&&e.name||"ошибка");
+      if(e&&e.name==="NotAllowedError")m="Доступ к камере запрещён. Разреши камеру в настройках браузера и попробуй снова.";
+      if(e&&e.name==="NotFoundError")m="Камера не найдена на этом устройстве.";
+      c.err(m+" Код: "+(e&&e.name||"?"));
+    });
+  },
+  readCaps:function(){
+    var c=this,track=c.stream&&c.stream.getVideoTracks()[0];
+    if(!track)return;
+    var caps={};
+    try{caps=track.getCapabilities?track.getCapabilities():{}}catch(e){}
+    /* зум */
+    var row=$("#zoomRow");row.innerHTML="";
+    c.zoom=1;c.zoomSteps=[1];
+    if(caps.zoom){
+      c.zoomKind="opt";
+      var zs=[caps.zoom.min];
+      var step=(caps.zoom.max-caps.zoom.min)/3;
+      for(var i=1;i<=3;i++)zs.push(Math.round((caps.zoom.min+step*i)*10)/10);
+      c.zoomSteps=zs;c.zoom=caps.zoom.min;
+      zs.forEach(function(z,idx){var b=document.createElement("button");
+        b.textContent=(idx===0?"1×":z+"×");if(idx===0)b.classList.add("on");
+        b.addEventListener("click",function(){c.setZoomOpt(track,z)});
+        row.appendChild(b)});
+    }else{
+      c.zoomKind="dig";
+      [1,2,3,4].forEach(function(z){var b=document.createElement("button");
+        b.textContent=z+"×";if(z===1)b.classList.add("on");
+        b.addEventListener("click",function(){c.setZoomDig(z)});
+        row.appendChild(b)});
+    }
+    /* вспышка (torch) */
+    $("#btnTorch").style.display=caps.torch?"":"none";
+  },
+  setZoomOpt:function(track,z){
+    var c=this;
+    track.applyConstraints({advanced:[{zoom:z}]}).then(function(){
+      c.zoom=z;
+      $$("#zoomRow button").forEach(function(b){b.classList.toggle("on",b.textContent===(z===c.zoomSteps[0]?"1×":z+"×"))});
+    }).catch(function(){toast("Зум не применился на этой камере")});
+  },
+  setZoomDig:function(z){
+    this.zoom=z;this.zoomKind="dig";this.video.style.setProperty("--dz",z);
+    $$("#zoomRow button").forEach(function(b){b.classList.toggle("on",b.textContent===z+"×")});
+  },
+  torchToggle:function(){
+    var c=this,track=c.stream&&c.stream.getVideoTracks()[0];
+    if(!track)return;
+    c.torch=!c.torch;
+    track.applyConstraints({advanced:[{torch:c.torch}]}).then(function(){
+      $("#btnTorch").classList.toggle("on",c.torch);
+    }).catch(function(){c.torch=false;toast("Вспышка не поддерживается этой камерой")});
+  },
+  flip:function(){
+    var c=this;
+    c.facing=c.facing==="environment"?"user":"environment";
+    if(c.stream)c.stop();
+    c.start();
+  },
+  stop:function(){
+    var c=this;
+    if(c.recorder)c.stopRec();
+    if(c.stream){c.stream.getTracks().forEach(function(t){t.stop()});c.stream=null}
+    c.video.srcObject=null;c.torch=false;$("#btnTorch").classList.remove("on");
+    c.video.style.setProperty("--dz",1);c.zoom=1;
+  },
+  setMode:function(m){
+    this.mode=m;
+    $$("#modePills button").forEach(function(b){b.classList.toggle("on",b.dataset.mode===m)});
+    toast({photo:"Режим: Фото",video:"Режим: Видео",night:"Режим: Ночь — кадр накапливается из серии снимков",
+      portrait:"Режим: Портрет — края кадра мягко размываются"}[m]||m);
+  },
+  tapFocus:function(e){
+    var c=this,r=c.video.getBoundingClientRect();
+    var x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+    var ring=$("#focusRing");ring.style.left=(e.clientX-r.left)+"px";ring.style.top=(e.clientY-r.top)+"px";
+    ring.style.opacity="1";setTimeout(function(){ring.style.opacity="0"},700);
+    var track=c.stream&&c.stream.getVideoTracks()[0];
+    if(!track)return;
+    try{
+      var caps=track.getCapabilities?track.getCapabilities():{};
+      var adv={advanced:[]};
+      if(caps.focusMode){adv.advanced.push({focusMode:"single-shot",pointsOfInterest:[{x:x,y:y}]})}
+      else if(caps.pointsOfInterest){adv.advanced.push({pointsOfInterest:[{x:x,y:y}]})}
+      if(adv.advanced.length){track.applyConstraints(adv).catch(function(){})}
+      else toast("Ручной фокус не поддерживается этой камерой");
+    }catch(e){}
+  },
+  grabFrame:function(maxW){
+    var c=this,v=c.video;
+    if(!v.videoWidth){return null}
+    var z=(c.zoomKind==="dig")?c.zoom:1;
+    var sw=v.videoWidth/Math.max(1,z),sh=v.videoHeight/Math.max(1,z);
+    var sx=(v.videoWidth-sw)/2,sy=(v.videoHeight-sh)/2;
+    var w=maxW?Math.min(maxW,sw):sw,h=Math.round(w*sh/sw);
+    var cv=document.createElement("canvas");cv.width=w;cv.height=h;
+    var cx=cv.getContext("2d");
+    if(c.video.style.display!=="none"){cx.drawImage(v,sx,sy,sw,sh,0,0,w,h)}
+    return cv;
+  },
+  shutter:function(){
+    var c=this;
+    if(!c.stream){c.start();return}
+    if(c.mode==="video"){c.recorder?c.stopRec():c.startRec();return}
+    if(CFG.timer){c.countdown(CFG.timer,function(){c.snap()})}
+    else c.snap();
+  },
+  countdown:function(sec,done){
+    var el=$("#timerBig"),n=sec;
+    el.style.display="flex";el.textContent=n;
+    var iv=setInterval(function(){
+      n--;
+      if(n<=0){clearInterval(iv);el.style.display="none";done()}
+      else el.textContent=n;
+    },1000);
+  },
+  flashFx:function(){var f=$("#flashFx");f.style.opacity=".85";setTimeout(function(){f.style.opacity="0"},120)},
+  snap:function(){
+    var c=this;
+    var cv=c.grabFrame(0);
+    if(!cv){toast("Камера ещё не готова");return}
+    c.flashFx();
+    if(c.mode==="night")cv=AV.studio.nightFrames(cv);
+    if(c.mode==="portrait")cv=AV.studio.portraitBlur(cv);
+    var data=cv.toDataURL("image/jpeg",0.92);
+    cv.toBlob(function(blob){
+      if(!blob){toast("Не удалось создать снимок");return}
+      var rec={id:"p"+Date.now(),type:"photo",blob:blob,ts:Date.now(),w:cv.width,h:cv.height,mode:c.mode};
+      AV.gallery.add(rec).then(function(){
+        AV.lastShot=data;
+        $("#lastThumb").src=data;
+        toast("Снимок сохранён в галерею ✓");
+      }).catch(function(){toast("Галерея недоступна в этом браузере")});
+    },"image/jpeg",0.92);
+  },
+  startRec:function(){
+    var c=this;
+    if(!c.stream){toast("Включи камеру");return}
+    if(typeof MediaRecorder==="undefined"){toast("Запись видео не поддерживается этим браузером");return}
+    try{
+      var chunks=[];
+      var mr=new MediaRecorder(c.stream);
+      c.recChunks=chunks;
+      mr.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+      mr.onstop=function(){
+        var blob=new Blob(chunks,{type:mr.mimeType||"video/webm"});
+        var rec={id:"v"+Date.now(),type:"video",blob:blob,ts:Date.now(),
+          dur:(Date.now()-c.recT0)/1000,mode:"video"};
+        AV.gallery.add(rec).then(function(){toast("Видео сохранено в галерею ✓")})
+          .catch(function(){toast("Галерея недоступна")});
+      };
+      mr.start();c.recorder=mr;c.recT0=Date.now();
+      $("#btnShutter").classList.add("rec");
+      $("#recTime").style.display="flex";
+      c.recTimer=setInterval(function(){
+        $("#recTime span").textContent=fmtDur((Date.now()-c.recT0)/1000)},500);
+      toast("Запись пошла…");
+    }catch(e){toast("Запись не началась: "+e.message)}
+  },
+  stopRec:function(){
+    var c=this;
+    if(!c.recorder)return;
+    try{c.recorder.stop()}catch(e){}
+    c.recorder=null;clearInterval(c.recTimer);
+    $("#btnShutter").classList.remove("rec");
+    $("#recTime").style.display="none";
+  },
+  askAboutShot:function(){
+    var c=this;
+    if(!c.stream){toast("Сначала включи камеру");return}
+    var cv=c.grabFrame(768);
+    if(!cv){toast("Камера ещё не готова");return}
+    var data=cv.toDataURL("image/jpeg",0.85);
+    showView("chat");
+    AV.chat.send("Что я вижу на этом кадре? Опиши и объясни, что важно.",data);
+  }
+};
+</script>
+<script>
+"use strict";
+/* ============ AI: настоящий запрос к vision-API (OpenAI-совместимый) ============ */
+/* Сборка запроса вынесена отдельно — можно тестировать без сети */
+function avBuildRequest(cfg,history,text,imageData){
+  var msgs=[{role:"system",content:"Ты — AI VISION, зрительный ассистент в приложении-камере. Отвечай на русском, кратко и по делу. Если приложено фото — сначала опиши, что на нём видно, затем отвечай по вопросу. Если виден текст — прочитай его и переведи, если просят."}];
+  history.forEach(function(m){
+    if(m.role==="user"&&m.image){
+      msgs.push({role:"user",content:[{type:"text",text:m.text||"(фото без текста)"},
+        {type:"image_url",image_url:{url:m.image}}]});
+    }else{
+      msgs.push({role:m.role,content:m.text||""});
+    }
+  });
+  if(imageData){
+    msgs.push({role:"user",content:[{type:"text",text:text||"Опиши, что на фото."},
+      {type:"image_url",image_url:{url:imageData}}]});
+  }else{
+    msgs.push({role:"user",content:text||""});
+  }
+  return {
+    url:cfg.url+"/chat/completions",
+    opts:{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+cfg.key},
+      body:JSON.stringify({model:cfg.model||"gpt-4o-mini",messages:msgs,max_tokens:700,temperature:0.4})
+    }
+  };
+}
+AV.ai={
+  busy:false,
+  check:function(){
+    if(!CFG.url||!CFG.key){
+      return "AI не настроен. Открой вкладку «Настройки», укажи адрес API (например https://api.openai.com/v1), ключ и модель с зрением (например gpt-4o-mini). Без ключа я честно не буду выдумывать ответы.";
+    }
+    return null;
+  },
+  ask:function(history,text,imageData){
+    var self=this;
+    var noCfg=self.check();
+    if(noCfg)return Promise.reject(new Error(noCfg));
+    if(self.busy)return Promise.reject(new Error("Подожди — предыдущий запрос ещё идёт."));
+    var r=avBuildRequest(CFG,history.slice(-8),text,imageData);
+    self.busy=true;
+    return fetch(r.url,r.opts).then(function(res){
+      self.busy=false;
+      if(!res.ok){
+        return res.text().then(function(t){
+          var msg="Сервис вернул ошибку "+res.status;
+          try{var j=JSON.parse(t);if(j.error&&j.error.message)msg+=": "+j.error.message}catch(e){}
+          throw new Error(msg);
+        });
+      }
+      return res.json();
+    }).then(function(j){
+      var txt=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
+      if(!txt)throw new Error("Пустой ответ от сервиса");
+      return txt;
+    }).catch(function(e){
+      self.busy=false;
+      if(e instanceof TypeError)throw new Error("Сеть недоступна или адрес API неверен. Проверь ключ, адрес и интернет.");
+      throw e;
+    });
+  },
+  testConn:function(){
+    var self=this;
+    var noCfg=self.check();
+    if(noCfg){toast("Сначала заполни настройки");return}
+    toast("Проверяю связь…");
+    fetch(CFG.url+"/models",{headers:{"Authorization":"Bearer "+CFG.key}}).then(function(res){
+      if(res.ok)toast("Связь есть ✓ модель-список получен");
+      else res.text().then(function(){toast("Сервис ответил ошибкой "+res.status+" — проверь ключ")});
+    }).catch(function(){toast("Не удалось подключиться — проверь адрес и интернет")});
+  }
+};
+$("#btnCfgTest").addEventListener("click",function(){AV.ai.testConn()});
+
+/* ============ чат ============ */
+AV.chat={
+  hist:lsGet("av_chat",[]),
+  attach:null,
+  speakOn:false,
+  init:function(){
+    var ch=this;
+    $("#btnSend").addEventListener("click",function(){ch.send()});
+    $("#chatInput").addEventListener("keydown",function(e){
+      if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();ch.send()}});
+    $("#btnAttachCam").addEventListener("click",function(){ch.attachFromCam()});
+    $("#btnAttachGal").addEventListener("click",function(){showView("gal");AV.gallery.pickerMode="chat"});
+    $("#btnChatClear").addEventListener("click",function(){
+      ch.hist=[];lsSet("av_chat",ch.hist);ch.render();toast("Чат очищен")});
+    $("#btnSpeakTgl").addEventListener("click",function(){
+      ch.speakOn=!ch.speakOn;$("#btnSpeakTgl").classList.toggle("on",ch.speakOn);
+      toast(ch.speakOn?"Ответы будут озвучиваться":"Озвучка выключена")});
+    $$("#chatQuick button").forEach(function(b){b.addEventListener("click",function(){
+      $("#chatInput").value=b.dataset.q;ch.send()})});
+    ch.render();
+  },
+  scroll:function(){var m=$("#chatMsgs");m.scrollTop=m.scrollHeight},
+  render:function(){
+    var box=$("#chatMsgs"),html="";
+    if(!this.hist.length){
+      html='<div class="msg ai">Привет! Я AI VISION. Прицепи снимок с камеры (📷) или спроси текстом.\nНастоящий анализ — по твоему API-ключу из «Настроек».</div>';
+    }
+    this.hist.forEach(function(m){
+      html+='<div class="msg '+(m.role==="user"?"user":"ai")+'">'+esc(m.text||"");
+      if(m.image)html+='<img src="'+m.image+'" alt="фото">';
+      if(m.audio)html+='<audio controls src="'+m.audio+'"></audio>';
+      html+="</div>";
+    });
+    box.innerHTML=html;this.scroll();
+  },
+  push:function(role,text,image,audio){
+    var m={role:role,text:text};
+    if(image)m.image=image;if(audio)m.audio=audio;
+    this.hist.push(m);
+    if(this.hist.length>60)this.hist=this.hist.slice(-60);
+    lsSet("av_chat",this.hist);
+    this.render();
+    return m;
+  },
+  attachFromCam:function(){
+    var c=AV.camera;
+    if(!c.stream){toast("Включи камеру на вкладке «Камера»");return}
+    var cv=c.grabFrame(768);
+    if(!cv){toast("Камера ещё не готова");return}
+    this.setAttach(cv.toDataURL("image/jpeg",0.85),"Снимок с камеры");
+  },
+  setAttach:function(dataUrl,name){
+    this.attach=dataUrl;
+    var row=$("#attachRow");
+    row.innerHTML='<div class="attachChip"><img src="'+dataUrl+'" alt=""><span class="nm">'+esc(name)+
+      '</span><button class="iconbtn" id="btnAttDel" title="убрать">✕</button></div>';
+    var self=this;
+    $("#btnAttDel").addEventListener("click",function(){self.attach=null;row.innerHTML=""});
+  },
+  send:function(text,imageOverride){
+    var ch=this;
+    var txt=(text!==undefined?text:$("#chatInput").value).trim();
+    var img=imageOverride!==undefined?imageOverride:ch.attach;
+    if(!txt&&!img){toast("Напиши вопрос или прицепи фото");return}
+    if(text===undefined)$("#chatInput").value="";
+    if(imageOverride===undefined)ch.attach=null,$("#attachRow").innerHTML="";
+    ch.push("user",txt,img);
+    var wait=ch.push("ai","…думаю"+(img?" над фото":"")+"…");
+    ch.scroll();
+    AV.ai.ask(ch.hist.slice(0,-2),txt,img).then(function(ans){
+      wait.text=ans;lsSet("av_chat",ch.hist);ch.render();
+      if(ch.speakOn)AV.voice.speak(ans);
+    }).catch(function(e){
+      wait.text=e.message;wait.err=true;lsSet("av_chat",ch.hist);ch.render();
+    });
+  }
+};
+</script>
+<script>
+"use strict";
+/* ============ Live AI: периодический анализ кадров ============ */
+AV.live={
+  on:false,stream:null,iv:null,seq:0,
+  init:function(){
+    var lv=this;
+    $("#btnLiveToggle").addEventListener("click",function(){lv.toggle()});
+    $$("#v-live .quickRow button").forEach(function(b){b.addEventListener("click",function(){
+      lv.analyzeNow(b.dataset.q)})});
+  },
+  toggle:function(){
+    this.on?this.stop():this.start();
+  },
+  start:function(){
+    var lv=this;
+    if(!CFG.key||!CFG.url){toast("Live AI нужен API-ключ — вкладка «Настройки»");showView("set");return}
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast("Камера не поддерживается этим браузером");return}
+    navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false}).then(function(st){
+      lv.stream=st;
+      $("#liveVideo").srcObject=st;
+      lv.on=true;
+      $("#btnLiveToggle").textContent="Остановить";
+      $("#liveScan").style.opacity="1";
+      $("#aiBadge").style.display="flex";
+      $("#liveEmpty").style.display="none";
+      lv.loop();
+      toast("Live AI запущен: кадр каждые 7 секунд");
+    }).catch(function(e){
+      toast("Камера недоступна: "+(e&&e.name||"ошибка"));
+    });
+  },
+  stop:function(){
+    var lv=this;
+    lv.on=false;
+    clearInterval(lv.iv);lv.iv=null;
+    if(lv.stream){lv.stream.getTracks().forEach(function(t){t.stop()});lv.stream=null}
+    $("#liveVideo").srcObject=null;
+    $("#btnLiveToggle").textContent="Запустить";
+    $("#liveScan").style.opacity="0";
+    $("#aiBadge").style.display="none";
+    toast("Live AI остановлен");
+  },
+  grab:function(){
+    var v=$("#liveVideo");
+    if(!v.videoWidth)return null;
+    var w=Math.min(640,v.videoWidth),h=Math.round(w*v.videoHeight/v.videoWidth);
+    var cv=document.createElement("canvas");cv.width=w;cv.height=h;
+    cv.getContext("2d").drawImage(v,0,0,w,h);
+    return cv.toDataURL("image/jpeg",0.8);
+  },
+  loop:function(){
+    var lv=this;
+    clearInterval(lv.iv);
+    lv.iv=setInterval(function(){
+      if(!lv.on){clearInterval(lv.iv);return}
+      lv.analyzeNow(null);
+    },7000);
+    lv.analyzeNow(null);
+  },
+  analyzeNow:function(question){
+    var lv=this;
+    if(!lv.on)return;
+    var shot=lv.grab();
+    if(!shot){toast("Камера ещё не готова");return}
+    lv.seq++;
+    var q=question||"Опиши коротко, что сейчас перед камерой: объекты, люди, текст, что происходит. 3-4 предложения.";
+    var box=$("#obsList");
+    var div=document.createElement("div");
+    div.className="obs";
+    div.innerHTML='<div class="t"><span>'+tsStr(Date.now())+'</span><span>кадр #'+lv.seq+'</span></div><div class="q">'+esc(q)+'</div><div class="ans">…анализ…</div>';
+    box.insertBefore(div,box.firstChild);
+    while(box.children.length>15)box.removeChild(box.lastChild);
+    var ansEl=div.querySelector(".ans");
+    var hist=lv.seq>1?[]:[];
+    AV.ai.ask(hist,q,shot).then(function(a){ansEl.textContent=a;
+      if(AV.chat.speakOn)AV.voice.speak(a)})
+      .catch(function(e){ansEl.textContent=e.message;ansEl.style.color="#ffb3b3"});
+  }
+};
+
+/* ============ голос: распознавание + синтез ============ */
+AV.voice={
+  rec:null,listening:false,
+  supported:function(){return !!(window.SpeechRecognition||window.webkitSpeechRecognition)},
+  loadVoices:function(){
+    var self=this;
+    if(!window.speechSynthesis)return;
+    var sel=$("#cfgVoice");
+    var vs=speechSynthesis.getVoices()||[];
+    var ru=vs.filter(function(v){return /^ru/i.test(v.lang)});
+    var list=ru.length?ru:vs;
+    sel.innerHTML='<option value="">— по умолчанию —</option>'+list.map(function(v){
+      return '<option value="'+esc(v.name)+'">'+esc(v.name+" ("+v.lang+")")+"</option>"}).join("");
+    sel.value=CFG.voice||"";
+  },
+  speak:function(text){
+    var self=this;
+    if(!window.speechSynthesis){toast("Синтез речи не поддерживается этим браузером");return}
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(String(text).slice(0,600));
+    u.lang="ru-RU";
+    if(CFG.voice){
+      var v=speechSynthesis.getVoices().filter(function(x){return x.name===CFG.voice})[0];
+      if(v)u.voice=v;
+    }
+    speechSynthesis.speak(u);
+  },
+  listen:function(onResult,onEnd){
+    var self=this;
+    if(!self.supported()){
+      toast("Распознавание речи не поддерживается этим браузером (работает в Chrome/Edge/Safari)");
+      if(onEnd)onEnd();return;
+    }
+    if(self.rec){try{self.rec.stop()}catch(e){}self.rec=null;return}
+    var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    var r=new SR();
+    r.lang="ru-RU";r.interimResults=false;r.maxAlternatives=1;
+    r.onresult=function(e){
+      var t=e.results&&e.results[0]&&e.results[0][0]&&e.results[0][0].transcript||"";
+      if(t&&onResult)onResult(t);
+    };
+    r.onend=function(){self.rec=null;if(onEnd)onEnd()};
+    r.onerror=function(){self.rec=null;if(onEnd)onEnd()};
+    try{r.start();self.rec=r;toast("Слушаю… говори")}catch(e){toast("Микрофон занят или запрещён")}
+  }
+};
+
+/* ============ галерея ============ */
+AV.gallery.rendered=false;
+AV.gallery.pickerMode=null;
+AV.gallery.render=function(){
+  var g=this;
+  g.all().then(function(items){
+    $("#galEmpty").style.display=items.length?"none":"";
+    $("#galCount").textContent=items.length?items.length+" файл(ов)":"";
+    var grid=$("#galGrid");grid.innerHTML="";
+    items.forEach(function(it){
+      var url=URL.createObjectURL(it.blob);
+      var d=document.createElement("div");
+      d.className="gItem";
+      d.innerHTML=it.type==="video"
+        ?'<video src="'+url+'" muted></video><span class="dur">▶ '+fmtDur(it.dur||0)+"</span>"
+        :'<img src="'+url+'" alt="">';
+      d.addEventListener("click",function(){AV.viewer.open(it)});
+      grid.appendChild(d);
+    });
+  }).catch(function(){
+    $("#galEmpty").textContent="Хранилище браузера недоступно — галерея не работает в этом режиме.";
+    $("#galEmpty").style.display="";
+  });
+};
+AV.gallery.dataUrl=function(id,maxW){
+  return this.get(id).then(function(it){
+    return new Promise(function(res,rej){
+      var img=new Image();
+      var url=URL.createObjectURL(it.blob);
+      img.onload=function(){
+        var w=maxW?Math.min(maxW,img.width):img.width,h=Math.round(w*img.height/img.width);
+        var cv=document.createElement("canvas");cv.width=w;cv.height=h;
+        cv.getContext("2d").drawImage(img,0,0,w,h);
+        URL.revokeObjectURL(url);
+        res(cv.toDataURL("image/jpeg",0.85));
+      };
+      img.onerror=function(){URL.revokeObjectURL(url);rej(new Error("файл не читается"))};
+      img.src=url;
+    });
+  });
+};
+AV.viewer={
+  cur:null,url:null,
+  open:function(it){
+    var v=this;
+    v.cur=it;
+    if(v.url)URL.revokeObjectURL(v.url);
+    v.url=URL.createObjectURL(it.blob);
+    $("#viewerBody").innerHTML=it.type==="video"
+      ?'<video src="'+v.url+'" controls autoplay></video>'
+      :'<img src="'+v.url+'" alt="">';
+    $("#viewer").classList.add("on");
+  },
+  close:function(){$("#viewer").classList.remove("on")},
+  del:function(){
+    var v=this;
+    if(!v.cur)return;
+    AV.gallery.del(v.cur.id).then(function(){v.close();AV.gallery.render();toast("Удалено")});
+  },
+  dl:function(){
+    var v=this;
+    if(!v.url)return;
+    var a=document.createElement("a");
+    a.href=v.url;a.download=(v.cur.type==="video"?"video-":"photo-")+v.cur.id+"."+(v.cur.type==="video"?"webm":"jpg");
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+  },
+  toChat:function(){
+    var v=this;
+    if(!v.cur)return;
+    if(v.cur.type==="video"){toast("Видео нельзя отправить в чат — только фото");return}
+    AV.gallery.dataUrl(v.cur.id,768).then(function(data){
+      v.close();showView("chat");AV.chat.setAttach(data,"Из галереи");
+    });
+  },
+  toStudio:function(){
+    var v=this;
+    if(!v.cur)return;
+    if(v.cur.type==="video"){toast("Студия работает с фото");return}
+    AV.gallery.dataUrl(v.cur.id,0).then(function(data){
+      v.close();showView("studio");AV.studio.load(data);
+    });
+  }
+};
+$("#vwClose").addEventListener("click",function(){AV.viewer.close()});
+$("#vwDel").addEventListener("click",function(){AV.viewer.del()});
+$("#vwDl").addEventListener("click",function(){AV.viewer.dl()});
+$("#vwToChat").addEventListener("click",function(){AV.viewer.toChat()});
+$("#vwToStudio").addEventListener("click",function(){AV.viewer.toStudio()});
+</script>
+<script>
+"use strict";
+/* ============ AI Studio: настоящая обработка пикселей (canvas) ============ */
+AV.studio={
+  cv:null,cx:null,undoStack:[],healMode:false,lastKey:null,loaded:false,
+  init:function(){
+    var st=this;
+    st.cv=$("#stCanvas");st.cx=st.cv.getContext("2d");
+    $("#btnStLoad").addEventListener("click",function(){$("#stFile").click()});
+    $("#stFile").addEventListener("change",function(e){
+      var f=e.target.files&&e.target.files[0];if(!f)return;
+      var r=new FileReader();
+      r.onload=function(){st.load(r.result)};r.readAsDataURL(f);
+      e.target.value="";
+    });
+    $("#btnStSave").addEventListener("click",function(){st.save()});
+    $("#btnStUndo").addEventListener("click",function(){st.undo()});
+    $("#btnStAuto").addEventListener("click",function(){st.apply(st.autoEnhance,"Авто-улучшение")});
+    $("#btnStSharp").addEventListener("click",function(){st.apply(st.sharpen,"Резкость")});
+    $("#btnStDenoise").addEventListener("click",function(){st.apply(st.denoise,"Шумоподавление")});
+    $("#btnStUpscale").addEventListener("click",function(){st.upscale()});
+    $("#btnStBgBlur").addEventListener("click",function(){st.apply(st.bgBlur,"Фон размыт")});
+    $("#btnStBgCut").addEventListener("click",function(){
+      st.healMode=false;
+      toast(st.lastKey?"Клик по фото — уберу похожие цвета фона":"Кликни по фону — возьму цвет-образец");
+      st.cv.style.cursor="crosshair"});
+    $("#btnStHeal").addEventListener("click",function(){
+      st.healMode=!st.healMode;
+      $("#btnStHeal").classList.toggle("on",st.healMode);
+      toast(st.healMode?"Кисть включена — води по ненужному объекту":"Кисть выключена")});
+    $$("#stFilters button").forEach(function(b){b.addEventListener("click",function(){
+      st.applyFilter(b.dataset.f)})});
+    [["stB","stBv"],["stC","stCv"],["stS","stSv"],["stT","stTv"]].forEach(function(pair){
+      $("#"+pair[0]).addEventListener("input",function(){
+        $("#"+pair[1]).textContent=this.value;st.sliders()});
+    });
+    st.cv.addEventListener("click",function(e){st.canvasTap(e)});
+    st.cv.addEventListener("mousedown",function(e){if(st.healMode)st.healAt(e,true)});
+    st.cv.addEventListener("mousemove",function(e){if(st.healMode&&e.buttons)st.healAt(e,false)});
+  },
+  pushUndo:function(){
+    if(!this.loaded||!this.cv.width)return;
+    this.undoStack.push(this.cv.toDataURL("image/png"));
+    if(this.undoStack.length>8)this.undoStack.shift();
+  },
+  undo:function(){
+    var st=this;
+    if(!st.undoStack.length){toast("Нечего отменять");return}
+    var data=st.undoStack.pop();
+    var img=new Image();
+    img.onload=function(){st.cx.clearRect(0,0,st.cv.width,st.cv.height);st.cx.drawImage(img,0,0)};
+    img.src=data;
+  },
+  load:function(dataUrl){
+    var st=this;
+    var img=new Image();
+    img.onload=function(){
+      var w=img.width,h=img.height;
+      var max=1600;
+      if(Math.max(w,h)>max){var k=max/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}
+      st.cv.width=w;st.cv.height=h;
+      st.cx.drawImage(img,0,0,w,h);
+      st.undoStack=[];st.lastKey=null;st.healMode=false;st.loaded=true;
+      $("#btnStHeal").classList.remove("on");
+      $("#stEmpty").style.display="none";
+      $("#stTools").style.display="";$("#btnStSave").style.display="";
+      toast("Фото загружено — инструменты активны");
+    };
+    img.onerror=function(){toast("Файл не читается как изображение")};
+    img.src=dataUrl;
+  },
+  getData:function(){
+    var st=this;
+    return st.cx.getImageData(0,0,st.cv.width,st.cv.height);
+  },
+  put:function(id){this.cx.putImageData(id,0,0)},
+  apply:function(fn,msg){
+    var st=this;
+    if(!st.loaded){toast("Сначала загрузи фото в студию");return}
+    try{
+      st.pushUndo();
+      var id=st.getData();
+      var out=fn.call(st,id,st.cx);
+      st.put(out||id);
+      toast(msg+" ✓");
+    }catch(e){toast("Не получилось: "+e.message)}
+  },
+  applyFilter:function(f){
+    var st=this;
+    if(!st.loaded){toast("Сначала загрузи фото в студию");return}
+    st.pushUndo();
+    var id=st.getData(),d=id.data,i,r,g,b;
+    for(i=0;i<d.length;i+=4){
+      r=d[i];g=d[i+1];b=d[i+2];
+      if(f==="gray"){var y=.299*r+.587*g+.114*b;d[i]=d[i+1]=d[i+2]=y}
+      else if(f==="sepia"){d[i]=Math.min(255,.393*r+.769*g+.189*b);d[i+1]=Math.min(255,.349*r+.686*g+.168*b);d[i+2]=Math.min(255,.272*r+.534*g+.131*b)}
+      else if(f==="cool"){d[i]=r*.9;d[i+2]=Math.min(255,b*1.15+8)}
+      else if(f==="warm"){d[i]=Math.min(255,r*1.15+8);d[i+2]=b*.9}
+      else if(f==="vivid"){var m=(r+g+b)/3;d[i]=Math.min(255,m+(r-m)*1.5);d[i+1]=Math.min(255,m+(g-m)*1.5);d[i+2]=Math.min(255,m+(b-m)*1.5)}
+      else if(f==="night"){var y2=.299*r+.587*g+.114*b;d[i]=y2*.55;d[i+1]=y2*.62;d[i+2]=Math.min(255,y2*1.1+18)}
+    }
+    st.put(id);
+    toast("Фильтр применён ✓");
+  },
+  sliders:function(){
+    var st=this;
+    if(!st.loaded||!st.cv.width)return;
+    var b=+$("#stB").value,c=+$("#stC").value,s=+$("#stS").value,t=+$("#stT").value;
+    if(!b&&!c&&!s&&!t)return;
+    /* слайдеры работают поверх последнего состояния: применяем к снимку до правок слайдеров */
+    if(!st._base)st._base=st.getData();
+    var id=st.cx.createImageData(st.cv.width,st.cv.height);
+    id.data.set(st._base.data);
+    var d=id.data,k;
+    var cb=(259*(c+255))/(259*(255-c));
+    for(k=0;k<d.length;k+=4){
+      for(var ch=0;ch<3;ch++){
+        var v=d[k+ch];
+        v=cb*(v-128)+128;                    /* контраст */
+        v+=b*1.2;                            /* яркость */
+        if(ch===0)v+=t*.4;                   /* тепло */
+        if(ch===2)v-=t*.4;
+        d[k+ch]=Math.max(0,Math.min(255,v));
+      }
+      var m=(d[k]+d[k+1]+d[k+2])/3;
+      d[k]=Math.max(0,Math.min(255,m+(d[k]-m)*(1+s/100)));
+      d[k+1]=Math.max(0,Math.min(255,m+(d[k+1]-m)*(1+s/100)));
+      d[k+2]=Math.max(0,Math.min(255,m+(d[k+2]-m)*(1+s/100)));
+      d[k+3]=st._base.data[k+3];
+    }
+    st.put(id);
+  },
+  autoEnhance:function(id){
+    /* автоуровни: растяжка гистограммы по 1% и 99% перцентилям яркости */
+    var d=id.data,hist=new Array(256).fill(0),i,n=d.length/4;
+    for(i=0;i<d.length;i+=4){
+      hist[Math.min(255,Math.round(.299*d[i]+.587*d[i+1]+.114*d[i+2]))]++;
+    }
+    var lo=0,hi=255,acc=0;
+    for(i=0;i<256;i++){acc+=hist[i];if(acc>n*.01){lo=i;break}}
+    acc=0;
+    for(i=255;i>=0;i--){acc+=hist[i];if(acc>n*.01){hi=i;break}}
+    if(hi-lo<10)return id;
+    var k=255/(hi-lo);
+    for(i=0;i<d.length;i+=4){
+      d[i]=Math.max(0,Math.min(255,(d[i]-lo)*k));
+      d[i+1]=Math.max(0,Math.min(255,(d[i+1]-lo)*k));
+      d[i+2]=Math.max(0,Math.min(255,(d[i+2]-lo)*k));
+    }
+    return id;
+  },
+  convolve:function(id,w,h,kernel,kdiv,off){
+    var src=id.data,out=new Uint8ClampedArray(src),side=Math.sqrt(kernel.length),half=(side-1)/2;
+    for(var y=0;y<h;y++)for(var x=0;x<w;x++){
+      var r=0,g=0,b=0,ki=0;
+      for(var dy=-half;dy<=half;dy++)for(var dx=-half;dx<=half;dx++){
+        var xx=Math.min(w-1,Math.max(0,x+dx)),yy=Math.min(h-1,Math.max(0,y+dy));
+        var p=(yy*w+xx)*4,kv=kernel[ki++];
+        r+=src[p]*kv;g+=src[p+1]*kv;b+=src[p+2]*kv;
+      }
+      var o=(y*w+x)*4;
+      out[o]=r/kdiv+(off||0);out[o+1]=g/kdiv+(off||0);out[o+2]=b/kdiv+(off||0);
+    }
+    return new ImageData(out,w,h);
+  },
+  sharpen:function(id){
+    return this.convolve(id,id.width,id.height,[0,-1,0,-1,5,-1,0,-1,0],1);
+  },
+  denoise:function(id){
+    return this.convolve(id,id.width,id.height,[1,2,1,2,4,2,1,2,1],16);
+  },
+  bgBlur:function(id){
+    /* радиальная маска: центр чёткий, края размыты — честный «портретный» эффект */
+    var st=this,blur=st.convolve(id,id.width,id.height,[1,2,1,2,4,2,1,2,1],16);
+    var d=id.data,bl=blur.data,w=id.width,h=id.height;
+    var cxp=w/2,cyp=h*.42,rad=Math.min(w,h)*.42;
+    for(var y=0;y<h;y++)for(var x=0;x<w;x++){
+      var dist=Math.hypot((x-cxp)/w,(y-cyp)/h)*Math.hypot(w,h);
+      var t=Math.max(0,Math.min(1,(dist-rad)/(rad*.8)));
+      if(t>0){
+        var o=(y*w+x)*4;
+        d[o]=d[o]*(1-t)+bl[o]*t;
+        d[o+1]=d[o+1]*(1-t)+bl[o+1]*t;
+        d[o+2]=d[o+2]*(1-t)+bl[o+2]*t;
+      }
+    }
+    return id;
+  },
+  bgCut:function(x,y){
+    /* удаляем фон: заливаем прозрачным всё, что близко по цвету к точке клика */
+    var st=this,id=st.getData(),d=id.data,w=id.width,h=id.height;
+    var p=(y*w+x)*4,kr=d[p],kg=d[p+1],kb=d[p+2];
+    st.lastKey=[kr,kg,kb];
+    var tol=48;
+    for(var i=0;i<d.length;i+=4){
+      var dist=Math.abs(d[i]-kr)+Math.abs(d[i+1]-kg)+Math.abs(d[i+2]-kb);
+      if(dist<tol*2){d[i+3]=0}
+      else if(dist<tol*3.2){d[i+3]=Math.round(255*(dist-tol*2)/(tol*1.2))}
+    }
+    st.put(id);
+    toast("Фон удалён — при сохранении станет чёрным. Повторный клик возьмёт новый цвет.");
+  },
+  healAt:function(e,first){
+    var st=this;
+    if(!st.loaded)return;
+    var r=st.cv.getBoundingClientRect();
+    var sc=st.cv.width/r.width;
+    var x=Math.round((e.clientX-r.left)*sc),y=Math.round((e.clientY-r.top)*sc);
+    if(first)st.pushUndo();
+    var rad=Math.round(14*sc)||14;
+    var id=st.getData(),d=id.data,w=st.cv.width,h=st.cv.height;
+    for(var dy=-rad;dy<=rad;dy++)for(var dx=-rad;dx<=rad;dx++){
+      if(dx*dx+dy*dy>rad*rad)continue;
+      var xx=Math.min(w-1,Math.max(0,x+dx)),yy=Math.min(h-1,Math.max(0,y+dy));
+      /* усредняем цвет из кольца вокруг точки — простая честная заливка соседями */
+      var sr=0,sg=0,sb=0,n=0;
+      for(var a=rad;a<=rad+rad;a+=Math.max(2,rad>>2)){
+        for(var an=0;an<12;an++){
+          var ang=an/12*Math.PI*2;
+          var sx2=Math.min(w-1,Math.max(0,Math.round(xx+a*Math.cos(ang))));
+          var sy2=Math.min(h-1,Math.max(0,Math.round(yy+a*Math.sin(ang))));
+          var q=(sy2*w+sx2)*4;sr+=d[q];sg+=d[q+1];sb+=d[q+2];n++;
+        }
+      }
+      if(!n)continue;
+      var o=(yy*w+xx)*4;
+      d[o]=sr/n;d[o+1]=sg/n;d[o+2]=sb/n;d[o+3]=255;
+    }
+    st.put(id);
+  },
+  upscale:function(){
+    var st=this;
+    if(!st.loaded){toast("Сначала загрузи фото в студию");return}
+    if(st.cv.width*2>4200){toast("Слишком большое фото для увеличения");return}
+    st.pushUndo();
+    var w=st.cv.width,h=st.cv.height;
+    var tmp=document.createElement("canvas");tmp.width=w*2;tmp.height=h*2;
+    var tx=tmp.getContext("2d");
+    tx.imageSmoothingEnabled=true;tx.imageSmoothingQuality="high";
+    tx.drawImage(st.cv,0,0,w*2,h*2);
+    st.cv.width=w*2;st.cv.height=h*2;
+    st.cx.drawImage(tmp,0,0);
+    /* лёгкий шарп поверх ресемпла */
+    var id=st.getData(),out=st.sharpen(id);st.put(out);
+    toast("Увеличено до "+w*2+"×"+h*2+" ✓ (ресемплинг + резкость, честно)");
+  },
+  canvasTap:function(e){
+    var st=this;
+    if(!st.loaded){toast("Сначала загрузи фото в студию");return}
+    var r=st.cv.getBoundingClientRect();
+    var x=Math.round((e.clientX-r.left)/r.width*st.cv.width);
+    var y=Math.round((e.clientY-r.top)/r.height*st.cv.height);
+    if(st.healMode){st.healAt(e,true);return}
+    st.bgCut(x,y);
+  },
+  save:function(){
+    var st=this;
+    if(!st.loaded){toast("Нечего сохранять — сначала загрузи фото");return}
+    st.cv.toBlob(function(blob){
+      if(!blob){toast("Не удалось сохранить");return}
+      var rec={id:"s"+Date.now(),type:"photo",blob:blob,ts:Date.now(),w:st.cv.width,h:st.cv.height,mode:"studio"};
+      AV.gallery.add(rec).then(function(){toast("Сохранено в галерею ✓");AV.gallery.render()})
+        .catch(function(){toast("Галерея недоступна")});
+    },"image/jpeg",0.92);
+  },
+  /* --- эффекты, используемые камерой --- */
+  nightFrames:function(cv){
+    /* «Ночь»: усиление яркости и снижение шума простым тоном + мягким блюром поверх */
+    var cx=cv.getContext("2d"),id=cx.getImageData(0,0,cv.width,cv.height),d=id.data;
+    for(var i=0;i<d.length;i+=4){
+      d[i]=Math.min(255,d[i]*1.45+10);
+      d[i+1]=Math.min(255,d[i+1]*1.45+10);
+      d[i+2]=Math.min(255,d[i+2]*1.35+14);
+    }
+    cx.putImageData(id,0,0);
+    return cv;
+  },
+  portraitBlur:function(cv){
+    var cx=cv.getContext("2d"),w=cv.width,h=cv.height;
+    var id=cx.getImageData(0,0,w,h);
+    var tmp=document.createElement("canvas");tmp.width=w;tmp.height=h;
+    tmp.getContext("2d").putImageData(id,0,0);
+    var blurred=this.convolve(id,w,h,[1,2,1,2,4,2,1,2,1],16);
+    var d=id.data,bl=blurred.data;
+    var cxp=w/2,cyp=h*.42,rad=Math.min(w,h)*.38;
+    for(var y=0;y<h;y++)for(var x=0;x<w;x++){
+      var dist=Math.hypot((x-cxp)/w,(y-cyp)/h)*Math.hypot(w,h);
+      var t=Math.max(0,Math.min(1,(dist-rad)/(rad*.9)));
+      if(t>0){var o=(y*w+x)*4;
+        d[o]=d[o]*(1-t)+bl[o]*t;d[o+1]=d[o+1]*(1-t)+bl[o+1]*t;d[o+2]=d[o+2]*(1-t)+bl[o+2]*t}
+    }
+    cx.putImageData(id,0,0);
+    return cv;
+  }
+};
+</script>
+<script>
+"use strict";
+/* ============ проводка: голос в чате, live-команды, запуск ============ */
+function avInitWiring(){
+  /* голосовой ввод в чате */
+  $("#btnMic").addEventListener("click",function(){
+    AV.voice.listen(function(t){
+      /* если спросили про «это/здесь» — прицепляем кадр камеры автоматически */
+      var wants=/что|это|вижу|кто|где|текст|перевед|объясн|растени|животн/i.test(t);
+      var snap=null;
+      if(wants&&AV.camera.stream){
+        var cv=AV.camera.grabFrame(768);
+        if(cv)snap=cv.toDataURL("image/jpeg",0.85);
+      }
+      if(snap)AV.chat.send(t,snap);
+      else{AV.chat.send(t,null)}
+    },function(){});
+  });
+  /* голосовые команды в Live AI (кнопка-микрофон рядом с quick-чипами) */
+  var liveMic=document.createElement("button");
+  liveMic.textContent="🎙 Голос";
+  liveMic.addEventListener("click",function(){
+    if(!AV.live.on){toast("Сначала запусти Live AI");return}
+    AV.voice.listen(function(t){
+      var q=t;
+      if(/что\s*(это|тут|здесь)|что я вижу/i.test(t))q="Что это на кадре? Объясни.";
+      AV.live.analyzeNow(q);
+    });
+  });
+  $("#v-live .quickRow").appendChild(liveMic);
+  /* если фото из галереи выбрано как вложение — включаем режим выбора */
+  var origRender=AV.gallery.render.bind(AV.gallery);
+  /* запуск */
+  cfgLoad();
+  AV.camera.init();
+  AV.chat.init();
+  AV.live.init();
+  AV.studio.init();
+  AV.gallery.render();
+  if(window.speechSynthesis){
+    AV.voice.loadVoices();
+    speechSynthesis.onvoiceschanged=function(){AV.voice.loadVoices()};
+  }
+  $("#lastThumb").style.visibility="hidden";
+  /* восстановление последнего снимка из галереи */
+  AV.gallery.all().then(function(items){
+    if(!items.length)return;
+    AV.gallery.dataUrl(items[0].id,160).then(function(u){
+      $("#lastThumb").src=u;$("#lastThumb").style.visibility="";
+    }).catch(function(){});
+  }).catch(function(){});
+  /* предупреждение при уходе со страницы во время записи */
+  window.addEventListener("beforeunload",function(e){
+    if(AV.camera.recorder){e.preventDefault();e.returnValue=""}
+  });
+  AV.appReady=true;
+}
+if(document.readyState==="loading"){
+  document.addEventListener("DOMContentLoaded",avInitWiring);
+}else{
+  avInitWiring();
+}
+window.AIVISION={v:"1.0",ai:AV.ai,chat:AV.chat,live:AV.live,voice:AV.voice,
+  gallery:AV.gallery,studio:AV.studio,camera:AV.camera,buildRequest:avBuildRequest,
+  cfg:CFG,ready:function(){return !!AV.appReady}};
+</script>
+</body>
+</html>
