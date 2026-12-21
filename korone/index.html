@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>Korone AI — оффлайн-ассистент</title>
+<title>Korone AI — офлайн-ассистент</title>
 <style>
 :root{
-  --bg:#0b0c10;--pan:#14161d;--pan2:#1b1e28;--line:#2a2e3c;
-  --tx:#e8eaf2;--dim:#9aa0b4;--acc:#ffb02e;--acc2:#ff7a2e;
+  --bg:#000000;--pan:#0a0a0c;--pan2:#121216;--line:#232327;
+  --tx:#e8eaf2;--dim:#8a8f9f;--acc:#cfd3dd;--acc2:#8a8f9f;
   --ok:#3ecf8e;--err:#ff5c5c;--r:14px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -22,17 +22,17 @@ body{
 button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 input,select,textarea{font:inherit;color:var(--tx);background:var(--pan2);
   border:1px solid var(--line);border-radius:10px;padding:9px 11px;outline:none}
-input:focus,select:focus{border-color:var(--acc)}
+input:focus,select:focus{border-color:#5a5f6e}
 ::selection{background:var(--acc);color:#111}
 /* ---------- шапка ---------- */
 #top{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 14px;
-  border-bottom:1px solid var(--line);background:linear-gradient(180deg,#171a23,#11131a)}
-#top .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:21px;
-  background:radial-gradient(circle at 35% 30%,#ffd479,var(--acc2));flex:0 0 auto}
+  border-bottom:1px solid var(--line);background:#050506}
+#top .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:700;
+  background:#131317;border:1px solid var(--line);color:var(--acc);flex:0 0 auto}
 #top .tt{flex:1;min-width:0}
 #top .tt b{font-size:15.5px;letter-spacing:.3px}
 #top .st{font-size:11px;color:var(--dim);display:flex;align-items:center;gap:5px}
-#top .st .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok)}
+#top .st .dot{width:7px;height:7px;border-radius:50%;background:var(--dim);box-shadow:0 0 6px var(--dim)}
 #btnTts{flex:0 0 auto;padding:7px 11px;border-radius:10px;border:1px solid var(--line);
   background:var(--pan2);font-size:13px}
 #btnTts.on{border-color:var(--acc);color:var(--acc)}
@@ -47,13 +47,13 @@ input:focus,select:focus{border-color:var(--acc)}
 #chatMsgs{flex:1 1 auto;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
 .msg{max-width:84%;padding:9px 13px;border-radius:var(--r);white-space:pre-wrap;word-wrap:break-word}
 .msg.ko{align-self:flex-start;background:var(--pan2);border:1px solid var(--line);border-bottom-left-radius:4px}
-.msg.user{align-self:flex-end;background:linear-gradient(135deg,#3a2c12,#4a3410);
-  border:1px solid #6b4c14;border-bottom-right-radius:4px}
+.msg.user{align-self:flex-end;background:#191a20;
+  border:1px solid #35363e;border-bottom-right-radius:4px}
 .msg .who{font-size:10.5px;color:var(--dim);margin-bottom:3px}
 .msg.err{border-color:var(--err)}
 .chip{display:inline-block;padding:6px 11px;border-radius:999px;border:1px solid var(--line);
   background:var(--pan2);font-size:12.5px;color:var(--dim)}
-.chip:active{border-color:var(--acc);color:var(--acc)}
+.chip:active{border-color:#5a5f6e;color:#e8eaf2}
 #chipRow{flex:0 0 auto;display:flex;gap:7px;overflow-x:auto;padding:8px 12px 2px;scrollbar-width:none}
 #chipRow::-webkit-scrollbar{display:none}
 #chatRow{flex:0 0 auto;display:flex;gap:8px;padding:10px 12px 12px;
@@ -61,17 +61,17 @@ input:focus,select:focus{border-color:var(--acc)}
 #chatInput{flex:1;min-width:0}
 #btnSend,#btnMic{flex:0 0 auto;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;
   font-size:19px;background:var(--pan2);border:1px solid var(--line)}
-#btnSend{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#181000;border:none;font-weight:700}
+#btnSend{background:#e8eaf2;color:#0a0a0c;border:none;font-weight:700}
 #btnMic.rec{border-color:var(--err);color:var(--err);animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.5}}
 /* ---------- общие панели ---------- */
 .card{background:var(--pan);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
-.card h3{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--acc);margin-bottom:10px}
+.card h3{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:#aeb3c2;margin-bottom:10px}
 .card p{color:var(--dim);font-size:13.5px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .btn{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--pan2)}
 .btn:active{border-color:var(--acc)}
-.btn.main{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#181000;border:none;font-weight:600}
+.btn.main{background:#e8eaf2;color:#0a0a0c;border:none;font-weight:600}
 .btn.danger{border-color:#6b2a2a;color:var(--err)}
 .btn.sm{padding:5px 10px;font-size:12.5px;border-radius:8px}
 input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px}
@@ -91,22 +91,22 @@ label.ck{display:flex;gap:9px;align-items:center;color:var(--dim);font-size:14px
 #calcGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:9px}
 #calcGrid button{padding:12px 0;border-radius:9px;background:var(--pan2);border:1px solid var(--line);font-size:16px}
 #calcGrid button.op{color:var(--acc)}
-#calcGrid button.eq{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#181000;font-weight:700;border:none}
+#calcGrid button.eq{background:#e8eaf2;color:#0a0a0c;font-weight:700;border:none}
 .convRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-#cvRes{font-size:20px;font-weight:600;color:var(--acc);margin-top:8px;min-height:26px}
+#cvRes{font-size:20px;font-weight:600;color:#e8eaf2;margin-top:8px;min-height:26px}
 .fld{margin-bottom:9px}
 .fld .lb{font-size:12px;color:var(--dim);margin-bottom:4px;display:block}
 .fld input,.fld select{width:100%}
 #tmDisp{font-size:34px;font-variant-numeric:tabular-nums;text-align:center;letter-spacing:2px;
   padding:10px 0;font-weight:600}
 #tmDisp.run{color:var(--acc)}
-.resBig{font-size:19px;font-weight:600;color:var(--acc);margin-top:8px;min-height:26px}
+.resBig{font-size:19px;font-weight:600;color:#e8eaf2;margin-top:8px;min-height:26px}
 /* ---------- низ ---------- */
 #nav{flex:0 0 auto;display:flex;border-top:1px solid var(--line);background:rgba(10,12,16,.95)}
 #nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 10px;
   color:var(--dim);font-size:10.5px}
 #nav button .ic{font-size:19px;line-height:1}
-#nav button.on{color:var(--acc)}
+#nav button.on{color:#e8eaf2}
 /* ---------- тост ---------- */
 #toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%) translateY(20px);opacity:0;
   background:#22252f;border:1px solid var(--line);border-left:3px solid var(--acc);
@@ -124,12 +124,12 @@ label.ck{display:flex;gap:9px;align-items:center;color:var(--dim);font-size:14px
 </head>
 <body>
 <header id="top">
-  <div class="av">🐶</div>
+  <div class="av">K</div>
   <div class="tt">
     <b>Korone AI</b>
-    <div class="st"><span class="dot"></span>офлайн-режим — интернет не нужен и не используется</div>
+    <div class="st"><span class="dot"></span>офлайн — интернет не используется</div>
   </div>
-  <button id="btnTts" title="Озвучка ответов">🔈 Тихо</button>
+  <button id="btnTts" title="Озвучка ответов">🔈 Озвучка</button>
 </header>
 
 <!-- ================= ЧАТ ================= -->
@@ -155,7 +155,7 @@ label.ck{display:flex;gap:9px;align-items:center;color:var(--dim);font-size:14px
   <div class="card">
     <h3>Мои заметки <span id="noteCnt" style="color:var(--dim)"></span></h3>
     <div id="noteList"></div>
-    <div id="noteEmpty">Пусто. Добавь заметку — или скажи Короне «запиши: молоко»</div>
+    <div id="noteEmpty">Пусто. Добавь заметку или напиши в чате «запиши: молоко»</div>
     <div class="row" style="margin-top:9px">
       <button class="btn sm" id="btnNotesExport">⬇ Скачать .txt</button>
       <button class="btn sm danger" id="btnNotesClear">Удалить все</button>
@@ -239,8 +239,8 @@ label.ck{display:flex;gap:9px;align-items:center;color:var(--dim);font-size:14px
     </div>
   </div>
   <div class="card">
-    <h3>Честно о Короне</h3>
-    <p>Korone AI — <b style="color:var(--tx)">не нейросеть</b>. Это честный оффлайн-бот: распознаёт команды и вопросы по ключевым словам, у неё настоящая память (заметки, имя, история чата) и настоящие инструменты. Она не притворяется ChatGPT и не выдумывает ответы — чего не знает, честно говорит, что не знает. Зато работает полностью без интернета: скачал файл — работает всегда.</p>
+    <h3>Честно о Korone</h3>
+    <p>Korone AI — <b style="color:var(--tx)">не нейросеть</b>. Это честный офлайн-ассистент: распознаёт команды и вопросы по ключевым словам, у него настоящая память (заметки, имя, история чата) и настоящие инструменты. Он не притворяется ChatGPT и не выдумывает ответы — чего не знает, честно говорит, что не знает. Зато работает полностью без интернета: скачал файл — работает всегда.</p>
   </div>
 </section>
 
@@ -418,7 +418,7 @@ var FACTS=[
 "Молния разогревает воздух вокруг себя примерно до 30 000 °C — в пять раз горячее поверхности Солнца.",
 "Слово «алгоритм» произошло от имени математика Аль-Хорезми."
 ];
-var GREET=["Привет-привет, ван-ван! 🐶","Хэй! Корона на связи!","Ррррав! Приветик!"];
+var GREET=["Привет! Я на связи.","Здравствуйте! Чем могу помочь?","Приветствую! Напиши «помощь» — покажу возможности."];
 var pick=function(a){return a[Math.floor(Math.random()*a.length)]};
 var fnum=function(v){
   if(Math.abs(v)>=1e15||Math.abs(v)<1e-9&&v!==0)return v.toExponential(6);
@@ -431,7 +431,7 @@ function brainNote(rest){
     S.notes.unshift({t:rest,ts:Date.now()});
     DB.set("notes",S.notes);
     if($("#v-notes").classList.contains("on"))renderNotes();
-    return "Записала, ван-ван: «"+rest+"». Заметок теперь: "+S.notes.length+".";
+    return "Записала: «"+rest+"». Заметок теперь: "+S.notes.length+".";
   }
   if(!S.notes.length)return "Пока ни одной заметки. Скажи «запиши: …» — и запишу.";
   var lines=S.notes.slice(0,8).map(function(n,i){return (i+1)+". "+n.t});
@@ -444,7 +444,7 @@ function brainTimer(m){
   if(!m||m<=0)return "Сколько минут ставить? Например: «таймер на 5 минут».";
   var res=toolsTimerStart(m*60);
   return res==="ok"
-    ? "Таймер на "+m+" мин пошёл! Скажу, когда время выйдет. ⏱"
+    ? "Таймер на "+m+" мин пошёл. Сообщу, когда время выйдет."
     : res;
 }
 
@@ -475,17 +475,17 @@ function brainReply(raw){
   var low=t.toLowerCase().replace(/ё/g,"е");
   var m;
 
-  if(!t)return {text:"Скажи что-нибудь, ван-ван!"};
+  if(!t)return {text:"Напиши что-нибудь."};
 
   /* --- приветствия и бытовое --- */
   if(/^(привет|здравствуй|здравству|хай|хеллоу|салют|ку\b)/.test(low))
-    return {text:pick(GREET)+(S.user?", "+S.user:"")+"! Напиши «помощь» — покажу, что умею."};
+    return {text:pick(GREET)+(S.user?", "+S.user:"")};
   if(/как (у тебя )?(дела|жизнь|настроение)|как ты\b|чё как|что как/.test(low))
-    return {text:"Отлично! Батарейка полная,Wi-Fi мне не нужен — я же офлайн-собачка 🐶 А у тебя как?"};
+    return {text:"Всё работает штатно. Чем помочь?"};
   if(/^(спасибо|благодар|спс|пасиб)/.test(low))
-    return {text:"Всегда пожалуйста, ван-ван! 🐾"};
+    return {text:"Всегда пожалуйста."};
   if(/(кто ты|что ты такое|ты бот|ты нейросеть|ты живая|ты человек)/.test(low))
-    return {text:"Я Корона — оффлайн-бот-помощник. Честно, без прикрас: не нейросеть, работаю по командам и ключевым словам, зато мне не нужен интернет. Напиши «помощь» — покажу всё, что умею."};
+    return {text:"Я Korone — офлайн-ассистент. Честно, без прикрас: не нейросеть, работаю по командам и ключевым словам, интернет мне не нужен. Напиши «помощь» — покажу всё, что умею."};
   if(/^(помощь|help|команды|что ты умеешь|что умеешь|умеешь|хелп|\/help)/.test(low))
     return {text:HELP};
 
@@ -493,10 +493,10 @@ function brainReply(raw){
   if((m=low.match(/меня зовут\s+(.{1,30})/))){
     var name=t.substr(low.indexOf(m[1]),m[1].length).replace(/[.!?,]+$/,"").trim();
     if(name){S.user=name;DB.set("user",name);renderUser();}
-    return {text:"Приятно познакомиться, "+(name||"друг")+"! Запомнила тебя (хранится только в этом браузере) 🐾"};
+    return {text:"Приятно познакомиться, "+(name||"друг")+"! Запомнила (хранится только в этом браузере)."};
   }
   if(/как меня зовут|мо[её] имя|кто я\b/.test(low))
-    return {text:S.user?"Тебя зовут "+S.user+"! Я помню 🐶":"Пока не знаю твоего имени. Скажи: «меня зовут …»"};
+    return {text:S.user?"Тебя зовут "+S.user+" — я помню.":"Пока не знаю твоего имени. Скажи: «меня зовут …»"};
 
   /* --- время/дата --- */
   if(/который час|сколько времени|текущее время|^время\??$|подскажи время/.test(low))
@@ -538,38 +538,38 @@ function brainReply(raw){
 
   /* --- случайности --- */
   if(/брось кубик|кинь кубик|кубик\b|d6/.test(low))
-    return {text:"🎲 Выпало: "+(1+Math.floor(Math.random()*6))+"!"};
+    return {text:"🎲 Выпало: "+(1+Math.floor(Math.random()*6))};
   if(/монет|орел или решка|орёл или решка/.test(low))
     return {text:"🪙 "+(Math.random()<.5?"Орёл!":"Решка!")};
   if((m=low.match(/случайное число\s*(?:от)?\s*(-?\d+)\s*(?:до|-|—)\s*(-?\d+)/))){
     var a=+m[1],b=+m[2];if(a>b){var q=a;a=b;b=q}
-    return {text:"🎰 "+(a+Math.floor(Math.random()*(b-a+1)))+" (от "+a+" до "+b+")"};
+    return {text:"Случайное число: "+(a+Math.floor(Math.random()*(b-a+1)))+" (от "+a+" до "+b+")"};
   }
   if(/случайное число|рандом/.test(low))
-    return {text:"🎰 "+Math.floor(Math.random()*100)+" (от 0 до 99). Можно точнее: «случайное число от 10 до 50»."};
+    return {text:"Случайное число: "+Math.floor(Math.random()*100)+" (от 0 до 99). Можно точнее: «случайное число от 10 до 50»."};
 
   /* --- пароль --- */
   if(/пароль/.test(low)){
     var len=/длинн/.test(low)?16:16;
-    return {text:"🔑 Сгенерировала надёжный пароль:\n"+genPassword(16)+"\nСкопируй — показываю только один раз!"};
+    return {text:"🔑 Сгенерированный пароль:\n"+genPassword(16)+"\nСкопируй его сейчас — больше не покажу."};
   }
 
   /* --- настроение-контент --- */
   if(/анекдот|шутк|пошути|смешн/.test(low))
-    return {text:pick(JOKES)+"\n(из встроенного набора — офлайн-собачка шутит только своим стоком 😄)"};
+    return {text:pick(JOKES)+"\n(из встроенного набора)"};
   if(/факт|расскажи что-нибудь|интересное/.test(low))
     return {text:"💡 "+pick(FACTS)};
 
   /* --- управление --- */
   if(/очисти чат|очисти историю|сотри чат|сброс истории/.test(low))
-    return {action:"clearchat",text:"Стираю нашу историю… Готово! Начинаем с чистого листа 🐾"};
+    return {action:"clearchat",text:"Стираю историю… Готово, начинаем с чистого листа."};
   if(/включи звук|озвучивай|говори вслух/.test(low))
-    return {action:"voiceon",text:"Включаю озвучку 🔊 Теперь буду озвучивать ответы."};
+    return {action:"voiceon",text:"Включаю озвучку. Теперь буду озвучивать ответы."};
   if(/выключи звук|молчи|перестань говорить/.test(low))
-    return {action:"voiceoff",text:"Хорошо, перехожу в тихий режим 🤫"};
+    return {action:"voiceoff",text:"Хорошо, перехожу в тихий режим."};
 
   /* --- честный фолбэк --- */
-  return {text:"Хмм, ван-ван, такого я ещё не выучила 🐶 Честно: я офлайн-бот на командах, не нейросеть — сложные вопросы не распарсю. Напиши «помощь», и я покажу весь список того, что умею по-настоящему."};
+  return {text:"Такого я пока не понимаю. Честно: я офлайн-бот на командах, не нейросеть — сложные вопросы не распарсю. Напиши «помощь» — покажу весь список того, что умею по-настоящему."};
 }
 
 function calcAnswer(expr){
@@ -579,7 +579,7 @@ function convAnswer(v,from,to){
   var a=findUnit(from),b=findUnit(to);
   if(!a||!b||a[0]!==b[0])return "Так не конвертируется: "+from+" → "+to+". Длина к длине, вес к весу, температура к температуре. Пример: «5 км в мили».";
   var r=conv(a[0],v,a[1],b[1]);
-  if(r===null)return "Так не конвертируется 🐶";
+  if(r===null)return "Так не конвертируется — длина к длине, вес к весу, температура к температуре.";
   return "📏 "+fnum(v)+" "+UNITS[a[0]].u[a[1]][1]+" = "+fnum(Math.round(r*1e8)/1e8)+" "+UNITS[b[0]].u[b[1]][1];
 }
 function noteDelete(idx){
@@ -686,7 +686,7 @@ function cvUpdate(){
   var r=$("#cvRes");
   if(isNaN(v)){r.textContent="";return}
   var res=conv(kind,v,from,to);
-  r.textContent=(res===null)?"Так нельзя 🐶":
+  r.textContent=(res===null)?"Так нельзя — сравнивай одинаковые величины":
     fnum(Math.round(res*1e8)/1e8)+" "+UNITS[kind].u[to][1];
 }
 
@@ -694,7 +694,7 @@ function cvUpdate(){
 var TM={left:0,tmr:null};
 function toolsTimerStart(sec){
   if(TM.tmr)return "Уже идёт таймер — сначала «Стоп».";
-  if(!(sec>0))return "Непонятное время 🐶";
+  if(!(sec>0))return "Непонятное время";
   TM.left=Math.round(sec);
   TM.tmr=setInterval(function(){
     TM.left--;
@@ -704,7 +704,7 @@ function toolsTimerStart(sec){
       tmShow();
       beep(3);
       toast("⏰ Время вышло!");
-      koSay("⏰ Время вышло! Ван-ван, таймер закончился!",true);
+      koSay("⏰ Время вышло — таймер закончился.",true);
     }
   },1000);
   tmShow();
@@ -744,7 +744,7 @@ function chatAdd(who,text,save){
   var d=document.createElement("div");
   d.className="msg "+who;
   var w=document.createElement("div");w.className="who";
-  w.textContent=who==="ko"?"Корона 🐶":"Ты";
+  w.textContent=who==="ko"?"Korone":"Ты";
   var b=document.createElement("div");b.className="bb";
   b.textContent=text; /* textContent — никакого HTML из текста */
   d.appendChild(w);d.appendChild(b);
@@ -759,7 +759,7 @@ function chatAdd(who,text,save){
 function chatRestore(){
   var box=$("#chatMsgs");box.innerHTML="";
   if(!S.chat.length){
-    chatAdd("ko","Привет, ван-ван! 🐶 Я Корона — полностью офлайн-ассистент: мне не нужен интернет. Напиши «помощь», и покажу всё, что умею по-настоящему.",false);
+    chatAdd("ko","Привет! Я Korone — офлайн-ассистент: работаю полностью без интернета. Напиши «помощь», чтобы увидеть все возможности.",false);
     S.chat=[];DB.set("chat",[]);
     return;
   }
@@ -810,7 +810,7 @@ var AVoice={
     try{
       if(!window.speechSynthesis)return;
       speechSynthesis.cancel();
-      var u=new SpeechSynthesisUtterance(String(text).replace(/[🐶🐾🎲🪙🎰⏰⏱🔑🧮📏💡🧹✂️🔊🤫⬇🗑]/g,""));
+      var u=new SpeechSynthesisUtterance(String(text).replace(/[🎲🪙🎰⏰⏱🔑🧮📏💡🧹✂️🔊🤫⬇🗑]/g,""));
       u.lang="ru-RU";
       var vs=speechSynthesis.getVoices();
       var sel=S.voiceName&&vs.filter(function(v){return v.name===S.voiceName})[0];
@@ -822,7 +822,7 @@ var AVoice={
   listen:function(onResult,onEnd){
     var self=this;
     if(!self.supported()){
-      toast("Распознавание речи тут не поддерживается. Пиши текстом — так даже надёжнее 🐶");
+      toast("Распознавание речи здесь не поддерживается. Напиши текстом — так надёжнее.");
       if(onEnd)onEnd();return;
     }
     if(self.recOn){try{self.rec.stop()}catch(e){}return}
@@ -840,7 +840,7 @@ var AVoice={
       self.recOn=false;$("#btnMic").classList.remove("rec");
       if(onEnd)onEnd();
     };
-    try{self.rec.start();toast("Слушаю… скажи команду 🎤")}
+    try{self.rec.start();toast("Слушаю… скажи команду")}
     catch(e){self.recOn=false;$("#btnMic").classList.remove("rec")}
   },
   fillVoices:function(){
@@ -876,7 +876,7 @@ function noteExport(){
   if(!S.notes.length){toast("Заметок пока нет");return}
   var txt=S.notes.map(function(n,i){return (i+1)+". ["+new Date(n.ts).toLocaleString()+"] "+n.t}).join("\n");
   dlFile("korone-notes.txt",txt,"text/plain");
-  toast("Скачиваю заметки 📥");
+  toast("Скачиваю заметки");
 }
 function dlFile(name,content,mime){
   try{
@@ -891,7 +891,7 @@ function exportAll(){
   var data={app:"Korone AI",v:"1.0",exported:new Date().toISOString(),
     user:S.user,notes:S.notes,chat:S.chat};
   dlFile("korone-backup.json",JSON.stringify(data,null,2),"application/json");
-  toast("Резервная копия скачивается 📥");
+  toast("Резервная копия скачивается");
 }
 
 /* ---- озвучка-кнопка ---- */
@@ -920,7 +920,7 @@ function koInit(){
   $("#btnTts").addEventListener("click",function(){
     S.voiceOn=!S.voiceOn;DB.set("voiceOn",S.voiceOn);
     renderVoiceBtn();
-    if(S.voiceOn)AVoice.speak("Голос включён, ван-ван!");
+    if(S.voiceOn)AVoice.speak("Голос включён");
   });
   if(window.speechSynthesis){
     AVoice.fillVoices();
@@ -929,7 +929,7 @@ function koInit(){
   /* заметки */
   $("#btnNoteAdd").addEventListener("click",function(){
     var v=$("#noteInput").value.trim();
-    if(!v){toast("Пустая заметка 🐶");return}
+    if(!v){toast("Пустая заметка");return}
     $("#noteInput").value="";
     koSay(brainNote(v));
     showView("notes");
@@ -955,7 +955,7 @@ function koInit(){
   });
   $("#btnTmStop").addEventListener("click",function(){
     if(TM.tmr){clearInterval(TM.tmr);TM.tmr=null;tmShow();toast("Таймер остановлен")}
-    else toast("Таймер и не шёл 🐶");
+    else toast("Таймер и не шёл");
   });
   $("#btnPass").addEventListener("click",function(){
     $("#passOut").textContent=genPassword(+$("#passLen").value);
@@ -972,7 +972,7 @@ function koInit(){
   });
   $("#btnSaveSet").addEventListener("click",function(){
     S.user=$("#setUser").value.trim();DB.set("user",S.user);
-    toast(S.user?"Сохранила! Привет, "+S.user+"! 🐾":"Сохранила");
+    toast(S.user?"Сохранено. Привет, "+S.user+"!":"Сохранено");
   });
   $("#btnExportAll").addEventListener("click",exportAll);
   $("#btnWipe").addEventListener("click",function(){
@@ -980,8 +980,8 @@ function koInit(){
     S.notes=[];S.chat=[];S.user="";S.voiceOn=false;S.voiceName="";S.calc="";
     renderNotes();chatRestore();calcRender();renderVoiceBtn();
     $("#setUser").value="";$("#passOut").textContent="";
-    toast("Всё стёрто 🧹 Начинаем с нуля");
-    koSay("Память почищена! Привет, мы кажется незнакомы — кто ты? 🐶",false);
+    toast("Все данные стёрты");
+    koSay("Память очищена. Начнём заново.",false);
   });
   renderUser();
 }
@@ -991,7 +991,7 @@ if(document.readyState==="loading"){
 
 /* ---- публичный API (для тестов) ---- */
 window.KORONE={
-  v:"1.0",
+  v:"1.1",
   brainReply:brainReply,calcEval:calcEval,conv:conv,findUnit:findUnit,
   genPassword:genPassword,chatAdd:chatAdd,
   state:S,ready:function(){return !!window.KORONE}
