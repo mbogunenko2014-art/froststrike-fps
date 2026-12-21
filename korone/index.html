@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Korone AI — оффлайн-ассистент</title>
+<style>
+:root{
+  --bg:#0b0c10;--pan:#14161d;--pan2:#1b1e28;--line:#2a2e3c;
+  --tx:#e8eaf2;--dim:#9aa0b4;--acc:#ffb02e;--acc2:#ff7a2e;
+  --ok:#3ecf8e;--err:#ff5c5c;--r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg);color:var(--tx);
+  font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  display:flex;flex-direction:column;overflow:hidden;
+  -webkit-tap-highlight-color:transparent;
+}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--pan2);
+  border:1px solid var(--line);border-radius:10px;padding:9px 11px;outline:none}
+input:focus,select:focus{border-color:var(--acc)}
+::selection{background:var(--acc);color:#111}
+/* ---------- шапка ---------- */
+#top{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 14px;
+  border-bottom:1px solid var(--line);background:linear-gradient(180deg,#171a23,#11131a)}
+#top .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:21px;
+  background:radial-gradient(circle at 35% 30%,#ffd479,var(--acc2));flex:0 0 auto}
+#top .tt{flex:1;min-width:0}
+#top .tt b{font-size:15.5px;letter-spacing:.3px}
+#top .st{font-size:11px;color:var(--dim);display:flex;align-items:center;gap:5px}
+#top .st .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok)}
+#btnTts{flex:0 0 auto;padding:7px 11px;border-radius:10px;border:1px solid var(--line);
+  background:var(--pan2);font-size:13px}
+#btnTts.on{border-color:var(--acc);color:var(--acc)}
+/* ---------- виды ---------- */
+.view{flex:1 1 auto;overflow-y:auto;display:none;padding:14px}
+.view.on{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.view.on{animation:none}}
+/* ---------- чат ---------- */
+#v-chat{display:none;flex-direction:column;padding:0}
+#v-chat.on{display:flex}
+#chatMsgs{flex:1 1 auto;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:84%;padding:9px 13px;border-radius:var(--r);white-space:pre-wrap;word-wrap:break-word}
+.msg.ko{align-self:flex-start;background:var(--pan2);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.user{align-self:flex-end;background:linear-gradient(135deg,#3a2c12,#4a3410);
+  border:1px solid #6b4c14;border-bottom-right-radius:4px}
+.msg .who{font-size:10.5px;color:var(--dim);margin-bottom:3px}
+.msg.err{border-color:var(--err)}
+.chip{display:inline-block;padding:6px 11px;border-radius:999px;border:1px solid var(--line);
+  background:var(--pan2);font-size:12.5px;color:var(--dim)}
+.chip:active{border-color:var(--acc);color:var(--acc)}
+#chipRow{flex:0 0 auto;display:flex;gap:7px;overflow-x:auto;padding:8px 12px 2px;scrollbar-width:none}
+#chipRow::-webkit-scrollbar{display:none}
+#chatRow{flex:0 0 auto;display:flex;gap:8px;padding:10px 12px 12px;
+  border-top:1px solid var(--line);background:#101218}
+#chatInput{flex:1;min-width:0}
+#btnSend,#btnMic{flex:0 0 auto;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;
+  font-size:19px;background:var(--pan2);border:1px solid var(--line)}
+#btnSend{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#181000;border:none;font-weight:700}
+#btnMic.rec{border-color:var(--err);color:var(--err);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.5}}
+/* ---------- общие панели ---------- */
+.card{background:var(--pan);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.card h3{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--acc);margin-bottom:10px}
+.card p{color:var(--dim);font-size:13.5px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--pan2)}
+.btn:active{border-color:var(--acc)}
+.btn.main{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#181000;border:none;font-weight:600}
+.btn.danger{border-color:#6b2a2a;color:var(--err)}
+.btn.sm{padding:5px 10px;font-size:12.5px;border-radius:8px}
+input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px}
+label.ck{display:flex;gap:9px;align-items:center;color:var(--dim);font-size:14px}
+/* ---------- заметки ---------- */
+.note{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);
+  border-radius:10px;margin-bottom:8px;background:var(--pan2)}
+.note .nt{flex:1;min-width:0;white-space:pre-wrap;word-wrap:break-word}
+.note .nd{font-size:11px;color:var(--dim);margin-top:4px}
+.note button{color:var(--err);flex:0 0 auto;padding:2px 6px}
+#noteEmpty{color:var(--dim);font-size:13.5px;text-align:center;padding:18px 0}
+/* ---------- инструменты ---------- */
+#calcOut{min-height:52px;border:1px solid var(--line);border-radius:10px;background:var(--pan2);
+  padding:10px 12px;text-align:right;font-variant-numeric:tabular-nums}
+#calcOut .cx{font-size:12.5px;color:var(--dim);min-height:17px;word-wrap:break-word}
+#calcOut .cv{font-size:22px;font-weight:600;word-wrap:break-word}
+#calcGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:9px}
+#calcGrid button{padding:12px 0;border-radius:9px;background:var(--pan2);border:1px solid var(--line);font-size:16px}
+#calcGrid button.op{color:var(--acc)}
+#calcGrid button.eq{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#181000;font-weight:700;border:none}
+.convRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#cvRes{font-size:20px;font-weight:600;color:var(--acc);margin-top:8px;min-height:26px}
+.fld{margin-bottom:9px}
+.fld .lb{font-size:12px;color:var(--dim);margin-bottom:4px;display:block}
+.fld input,.fld select{width:100%}
+#tmDisp{font-size:34px;font-variant-numeric:tabular-nums;text-align:center;letter-spacing:2px;
+  padding:10px 0;font-weight:600}
+#tmDisp.run{color:var(--acc)}
+.resBig{font-size:19px;font-weight:600;color:var(--acc);margin-top:8px;min-height:26px}
+/* ---------- низ ---------- */
+#nav{flex:0 0 auto;display:flex;border-top:1px solid var(--line);background:rgba(10,12,16,.95)}
+#nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 10px;
+  color:var(--dim);font-size:10.5px}
+#nav button .ic{font-size:19px;line-height:1}
+#nav button.on{color:var(--acc)}
+/* ---------- тост ---------- */
+#toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%) translateY(20px);opacity:0;
+  background:#22252f;border:1px solid var(--line);border-left:3px solid var(--acc);
+  padding:10px 16px;border-radius:10px;pointer-events:none;transition:.25s;max-width:88%;font-size:13.5px;z-index:9}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+/* ---------- просмотр в модалке не нужен ---------- */
+@media(max-width:600px){
+  #chatMsgs{padding:11px}
+  .msg{max-width:90%}
+  body{font-size:14.5px}
+}
+::-webkit-scrollbar{width:9px}
+::-webkit-scrollbar-thumb{background:#2c3040;border-radius:5px}
+</style>
+</head>
+<body>
+<header id="top">
+  <div class="av">🐶</div>
+  <div class="tt">
+    <b>Korone AI</b>
+    <div class="st"><span class="dot"></span>офлайн-режим — интернет не нужен и не используется</div>
+  </div>
+  <button id="btnTts" title="Озвучка ответов">🔈 Тихо</button>
+</header>
+
+<!-- ================= ЧАТ ================= -->
+<section class="view on" id="v-chat">
+  <div id="chatMsgs"></div>
+  <div id="chipRow"></div>
+  <div id="chatRow">
+    <input id="chatInput" placeholder="Напиши Короне…" autocomplete="off">
+    <button id="btnMic" title="Голосовой ввод">🎤</button>
+    <button id="btnSend" title="Отправить">➤</button>
+  </div>
+</section>
+
+<!-- ================= ЗАМЕТКИ ================= -->
+<section class="view" id="v-notes">
+  <div class="card">
+    <h3>Новая заметка</h3>
+    <div class="row">
+      <input id="noteInput" placeholder="Текст заметки…" style="flex:1;min-width:0" autocomplete="off">
+      <button class="btn main" id="btnNoteAdd">Добавить</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Мои заметки <span id="noteCnt" style="color:var(--dim)"></span></h3>
+    <div id="noteList"></div>
+    <div id="noteEmpty">Пусто. Добавь заметку — или скажи Короне «запиши: молоко»</div>
+    <div class="row" style="margin-top:9px">
+      <button class="btn sm" id="btnNotesExport">⬇ Скачать .txt</button>
+      <button class="btn sm danger" id="btnNotesClear">Удалить все</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ИНСТРУМЕНТЫ ================= -->
+<section class="view" id="v-tools">
+  <div class="card">
+    <h3>Калькулятор</h3>
+    <div id="calcOut"><div class="cx"></div><div class="cv">0</div></div>
+    <div id="calcGrid"></div>
+  </div>
+  <div class="card">
+    <h3>Конвертер величин</h3>
+    <div class="fld"><label class="lb">Величина</label>
+      <select id="cvKind">
+        <option value="len">Длина</option>
+        <option value="wt">Вес</option>
+        <option value="tp">Температура</option>
+        <option value="tm">Время (ч/мин/с)</option>
+      </select></div>
+    <div class="fld"><label class="lb">Значение</label>
+      <input id="cvVal" type="number" step="any" placeholder="напр. 5"></div>
+    <div class="convRow">
+      <div class="fld"><label class="lb">Из</label><select id="cvFrom"></select></div>
+      <div class="fld"><label class="lb">В</label><select id="cvTo"></select></div>
+    </div>
+    <div id="cvRes"></div>
+  </div>
+  <div class="card">
+    <h3>Таймер</h3>
+    <div id="tmDisp">00:00</div>
+    <div class="row">
+      <input id="tmMin" type="number" min="0" max="600" value="5" style="width:90px" title="минуты"> мин
+      <button class="btn main sm" id="btnTmStart">Старт</button>
+      <button class="btn sm" id="btnTmStop">Стоп</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Пароль</h3>
+    <div class="row">
+      <select id="passLen" title="длина">
+        <option>8</option><option selected>12</option><option>16</option><option>24</option><option>32</option>
+      </select>
+      <button class="btn main" id="btnPass">Сгенерировать</button>
+    </div>
+    <div id="passOut" class="resBig"></div>
+  </div>
+  <div class="card">
+    <h3>Случайности</h3>
+    <div class="row">
+      <button class="btn" id="btnDice">🎲 Кубик</button>
+      <button class="btn" id="btnCoin">🪙 Монетка</button>
+    </div>
+    <div id="randOut" class="resBig"></div>
+  </div>
+</section>
+
+<!-- ================= НАСТРОЙКИ ================= -->
+<section class="view" id="v-set">
+  <div class="card">
+    <h3>Голос</h3>
+    <label class="ck" style="margin-bottom:9px"><input type="checkbox" id="setVoiceOn"> Озвучивать ответы Корон</label>
+    <div class="fld"><label class="lb">Голос системы</label><select id="setVoice"></select></div>
+    <p style="font-size:12px">Озвучка — системный синтез речи браузера. Большинство системных голосов работают без интернета; голосовой ввод 🎤 в Chrome требует интернет (в Windows/Safari может работать офлайн) — честно предупреждаю.</p>
+  </div>
+  <div class="card">
+    <h3>Профиль</h3>
+    <div class="fld"><label class="lb">Как тебя зовут</label>
+      <input id="setUser" placeholder="имя" autocomplete="off"></div>
+    <button class="btn main" id="btnSaveSet">Сохранить</button>
+  </div>
+  <div class="card">
+    <h3>Данные</h3>
+    <p style="margin-bottom:9px">Всё хранится только в этом браузере (localStorage). Никаких серверов.</p>
+    <div class="row">
+      <button class="btn" id="btnExportAll">⬇ Скачать резервную копию (.json)</button>
+      <button class="btn danger" id="btnWipe">🗑 Стереть всё</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Честно о Короне</h3>
+    <p>Korone AI — <b style="color:var(--tx)">не нейросеть</b>. Это честный оффлайн-бот: распознаёт команды и вопросы по ключевым словам, у неё настоящая память (заметки, имя, история чата) и настоящие инструменты. Она не притворяется ChatGPT и не выдумывает ответы — чего не знает, честно говорит, что не знает. Зато работает полностью без интернета: скачал файл — работает всегда.</p>
+  </div>
+</section>
+
+<nav id="nav">
+  <button data-v="chat" class="on"><span class="ic">💬</span>Чат</button>
+  <button data-v="notes"><span class="ic">📝</span>Заметки</button>
+  <button data-v="tools"><span class="ic">🧰</span>Инструменты</button>
+  <button data-v="set"><span class="ic">⚙️</span>Настройки</button>
+</nav>
+<div id="toast"></div>
+<script>
+"use strict";
+/* ============ Korone AI — ядро: утилиты, хранилище, вкладки ============ */
+var $=function(s){return document.querySelector(s)};
+var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+
+/* ---- тост ---- */
+var toastTmr=null;
+function toast(t){
+  var el=$("#toast");el.textContent=t;el.classList.add("on");
+  clearTimeout(toastTmr);toastTmr=setTimeout(function(){el.classList.remove("on")},2600);
+}
+
+/* ---- хранилище (только localStorage, всё офлайн) ---- */
+var DB={
+  get:function(k,d){
+    try{var v=localStorage.getItem("ko_"+k);return v===null?d:JSON.parse(v)}
+    catch(e){return d}
+  },
+  set:function(k,v){try{localStorage.setItem("ko_"+k,JSON.stringify(v))}catch(e){toast("Не сохранилось: хранилище недоступно")}},
+  del:function(k){try{localStorage.removeItem("ko_"+k)}catch(e){}}
+};
+var S={ /* состояние */
+  notes:DB.get("notes",[]),          /* {t:текст, ts} */
+  chat:DB.get("chat",[]),            /* {who:'ko'|'user', t, ts} */
+  user:DB.get("user",""),
+  voiceOn:DB.get("voiceOn",false),
+  voiceName:DB.get("voiceName",""),
+  calc:DB.get("calc","")
+};
+
+/* ---- переключение вкладок ---- */
+function showView(v){
+  $$(".view").forEach(function(x){x.classList.toggle("on",x.id==="v-"+v)});
+  $$("#nav button").forEach(function(b){b.classList.toggle("on",b.dataset.v===v)});
+  if(v==="notes")renderNotes();
+}
+
+/* ---- безопасный вычислитель выражений (без eval, свой парсер) ---- */
+function calcEval(src){
+  var s=String(src)
+    .replace(/,/g,".")
+    .replace(/[хx×*]/gi,"*").replace(/[÷:]/g,"/")
+    .replace(/\s+/g,"")
+    .replace(/−/g,"-");
+  if(!s)throw new Error("пусто");
+  var i=0;
+  function expr(){
+    var v=term();
+    while(s[i]==="+"||s[i]==="-"){var o=s[i++];var r=term();v=(o==="+")?v+r:v-r}
+    return v;
+  }
+  function term(){
+    var v=unary();
+    while(s[i]==="*"||s[i]==="/"){
+      var o=s[i++];var r=unary();
+      if(o==="*")v*=r;else{if(r===0)throw new Error("на ноль делить нельзя");v/=r}
+    }
+    return v;
+  }
+  function unary(){
+    if(s[i]==="-"){i++;return -unary()}
+    if(s[i]==="+"){i++;return unary()}
+    return power();
+  }
+  function power(){
+    var v=primary();
+    if(s[i]==="^"){i++;var e=unary();v=Math.pow(v,e);if(!isFinite(v))throw new Error("слишком большое число")}
+    return v;
+  }
+  function primary(){
+    if(s[i]==="("){
+      i++;var v=expr();
+      if(s[i]!==")")throw new Error("скобка не закрыта");
+      i++;return v;
+    }
+    var m=/^\d*\.?\d+(?:e[+-]?\d+)?/i.exec(s.slice(i));
+    if(!m)throw new Error("не поняла символ «"+(s[i]||"")+"»");
+    i+=m[0].length;
+    return parseFloat(m[0]);
+  }
+  var v=expr();
+  if(i<s.length)throw new Error("не поняла хвост «"+s.slice(i)+"»");
+  if(!isFinite(v))throw new Error("результат не влезает в числа");
+  return Math.round(v*1e10)/1e10;
+}
+
+/* ---- конвертер величин (честные константы) ---- */
+var UNITS={
+  len:{label:"Длина",u:{
+    "мм":[.001,"мм"],"см":[.01,"см"],"м":[1,"м"],"км":[1000,"км"],
+    "миля":[1609.344,"мили"],"мили":[1609.344,"мили"],"фут":[.3048,"фута"],
+    "дюйм":[.0254,"дюйма"],"ярд":[.9144,"ярда"]}},
+  wt:{label:"Вес",u:{
+    "мг":[1e-6,"мг"],"г":[.001,"г"],"кг":[1,"кг"],"т":[1000,"т"],
+    "фунт":[.45359237,"фунта"],"фунта":[.45359237,"фунта"],"фунтов":[.45359237,"фунта"],
+    "унция":[.0283495,"унции"],"унций":[.0283495,"унции"]}},
+  tm:{label:"Время",u:{
+    "мс":[.001,"мс"],"с":[1,"с"],"сек":[1,"с"],"секунд":[1,"с"],"мин":[60,"мин"],
+    "минут":[60,"мин"],"ч":[3600,"ч"],"час":[3600,"час"],"часов":[3600,"часов"]}},
+  tp:{label:"Температура",u:{
+    "c":[1,"°C"],"°c":[1,"°C"],"с":[1,"°C"],"цельсий":[1,"°C"],
+    "f":[1,"°F"],"°f":[1,"°F"],"фаренгейт":[1,"°F"],
+    "k":[1,"K"],"к":[1,"K"],"кельвин":[1,"K"]}}
+};
+function conv(kind,v,from,to){
+  if(kind!=="tp"){
+    var U=UNITS[kind].u;
+    var a=U[from],b=U[to];
+    if(!a||!b)return null;
+    return v*a[0]/b[0];
+  }
+  /* температура: приведём всё в Цельсий */
+  var c;
+  var f=from.toLowerCase(),t=to.toLowerCase();
+  if(f==="c"||f==="°c"||f==="цельсий")c=v;
+  else if(f==="f"||f==="°f"||f==="фаренгейт")c=(v-32)*5/9;
+  else if(f==="k"||f==="кельвин")c=v-273.15;
+  else return null;
+  if(t==="c"||t==="°c"||t==="цельсий")return c;
+  if(t==="f"||t==="°f"||t==="фаренгейт")return c*9/5+32;
+  if(t==="k"||t==="кельвин")return c+273.15;
+  return null;
+}
+function findUnit(word){ /* слово → [kind, ключ] */
+  var w=word.toLowerCase().replace(/^°/,"");
+  /* латинские однобуквенные — сначала, чтобы «c» не путалась с секундами */
+  if(/^c$/.test(w))return ["tp","c"];
+  if(/^f$/.test(w))return ["tp","f"];
+  if(/^k$/.test(w))return ["tp","k"];
+  for(var k in UNITS){
+    var u=UNITS[k].u;
+    if(u[w])return [k,w];
+    if(u[w+"ов"])return [k,w+"ов"];
+    if(u[w+"а"])return [k,w+"а"];
+  }
+  if(/^(c|с)$/.test(w))return ["tp","c"];
+  if(/^f$/.test(w))return ["tp","f"];
+  if(/^k$/.test(w))return ["tp","k"];
+  if(/кельвин/.test(w))return ["tp","кельвин"];
+  if(/цельси/.test(w))return ["tp","цельсий"];
+  if(/фаренгейт/.test(w))return ["tp","фаренгейт"];
+  return null;
+}
+</script>
+<script>
+"use strict";
+/* ============ Мозг Корон: честный оффлайн-распознаватель намерений ============ */
+/* Никакой нейросети и никакого притворства: ключевые слова → реальные действия.
+   Чего не понимает — честно говорит об этом. */
+
+var JOKES=[
+"Программист ложится спать, ставит два стакана: полный — если захочет пить, пустой — если не захочет.",
+"Почему программисты путают Хэллоуин и Рождество? Потому что 31 OCT = 25 DEC.",
+"— Сколько будет 2+2? — Сначала уточним ТЗ.",
+"Заходит тестировщик в бар. Заказывает 0 пива. Заказывает -1 пиво. Заказывает ящерицу.",
+"Оптимист видит стакан наполовину полным. Пессимист — наполовину пустым. Тестировщик видит баг: стакан не заполнен до конца."
+];
+var FACTS=[
+"Мёд не портится: археологи находили съедобный мёд возрастом 3000 лет.",
+"У осьминога три сердца и голубая кровь.",
+"Банан — это ягода, а земляника — нет.",
+"Молния разогревает воздух вокруг себя примерно до 30 000 °C — в пять раз горячее поверхности Солнца.",
+"Слово «алгоритм» произошло от имени математика Аль-Хорезми."
+];
+var GREET=["Привет-привет, ван-ван! 🐶","Хэй! Корона на связи!","Ррррав! Приветик!"];
+var pick=function(a){return a[Math.floor(Math.random()*a.length)]};
+var fnum=function(v){
+  if(Math.abs(v)>=1e15||Math.abs(v)<1e-9&&v!==0)return v.toExponential(6);
+  return String(Math.round(v*1e10)/1e10);
+};
+
+/* заметки: добавить/показать/удалить */
+function brainNote(rest){
+  if(rest){
+    S.notes.unshift({t:rest,ts:Date.now()});
+    DB.set("notes",S.notes);
+    if($("#v-notes").classList.contains("on"))renderNotes();
+    return "Записала, ван-ван: «"+rest+"». Заметок теперь: "+S.notes.length+".";
+  }
+  if(!S.notes.length)return "Пока ни одной заметки. Скажи «запиши: …» — и запишу.";
+  var lines=S.notes.slice(0,8).map(function(n,i){return (i+1)+". "+n.t});
+  var more=S.notes.length>8?"\n…и ещё "+(S.notes.length-8)+" (полный список — во вкладке «Заметки»)":"";
+  return "Вот твои заметки:\n"+lines.join("\n")+more;
+}
+
+/* таймер через мозг */
+function brainTimer(m){
+  if(!m||m<=0)return "Сколько минут ставить? Например: «таймер на 5 минут».";
+  var res=toolsTimerStart(m*60);
+  return res==="ok"
+    ? "Таймер на "+m+" мин пошёл! Скажу, когда время выйдет. ⏱"
+    : res;
+}
+
+var fmtTime=function(d){
+  function p(n){return (n<10?"0":"")+n}
+  return p(d.getHours())+":"+p(d.getMinutes());
+};
+var DAYS=["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"];
+var MONTHS=["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+
+var HELP=
+"Вот что я реально умею (всё — без интернета):\n"+
+"⏰ Время и дата — «который час», «какое число»\n"+
+"🧮 Счёт — «посчитай 12*(3+4)/2»\n"+
+"📏 Конвертер — «5 км в мили», «20 c в f», «3 кг в фунт»\n"+
+"📝 Заметки — «запиши: купить молоко», «мои заметки», «удали заметку 1»\n"+
+"⏱ Таймер — «таймер на 5 минут»\n"+
+"🔑 Пароль — «сгенерируй пароль»\n"+
+"🎲 Кубик / 🪙 монетка / случайное число\n"+
+"😄 «анекдот», «факт»\n"+
+"👤 «меня зовут Саша» — запомню имя; «как меня зовут» — вспомню\n"+
+"🧹 «очисти чат» — сотрёт историю\n"+
+"И честно: я не нейросеть, а бот на командах — сложные разговорные вопросы не распарсю.";
+
+/* --- главный вход: text → {text, action} --- */
+function brainReply(raw){
+  var t=String(raw||"").trim();
+  var low=t.toLowerCase().replace(/ё/g,"е");
+  var m;
+
+  if(!t)return {text:"Скажи что-нибудь, ван-ван!"};
+
+  /* --- приветствия и бытовое --- */
+  if(/^(привет|здравствуй|здравству|хай|хеллоу|салют|ку\b)/.test(low))
+    return {text:pick(GREET)+(S.user?", "+S.user:"")+"! Напиши «помощь» — покажу, что умею."};
+  if(/как (у тебя )?(дела|жизнь|настроение)|как ты\b|чё как|что как/.test(low))
+    return {text:"Отлично! Батарейка полная,Wi-Fi мне не нужен — я же офлайн-собачка 🐶 А у тебя как?"};
+  if(/^(спасибо|благодар|спс|пасиб)/.test(low))
+    return {text:"Всегда пожалуйста, ван-ван! 🐾"};
+  if(/(кто ты|что ты такое|ты бот|ты нейросеть|ты живая|ты человек)/.test(low))
+    return {text:"Я Корона — оффлайн-бот-помощник. Честно, без прикрас: не нейросеть, работаю по командам и ключевым словам, зато мне не нужен интернет. Напиши «помощь» — покажу всё, что умею."};
+  if(/^(помощь|help|команды|что ты умеешь|что умеешь|умеешь|хелп|\/help)/.test(low))
+    return {text:HELP};
+
+  /* --- имя пользователя --- */
+  if((m=low.match(/меня зовут\s+(.{1,30})/))){
+    var name=t.substr(low.indexOf(m[1]),m[1].length).replace(/[.!?,]+$/,"").trim();
+    if(name){S.user=name;DB.set("user",name);renderUser();}
+    return {text:"Приятно познакомиться, "+(name||"друг")+"! Запомнила тебя (хранится только в этом браузере) 🐾"};
+  }
+  if(/как меня зовут|мо[её] имя|кто я\b/.test(low))
+    return {text:S.user?"Тебя зовут "+S.user+"! Я помню 🐶":"Пока не знаю твоего имени. Скажи: «меня зовут …»"};
+
+  /* --- время/дата --- */
+  if(/который час|сколько времени|текущее время|^время\??$|подскажи время/.test(low))
+    return {text:"Сейчас "+fmtTime(new Date())+" ⏰"};
+  if(/какое (сегодня )?(число|дата)|какой (сегодня )?день|какая дата/.test(low)){
+    var d=new Date();
+    return {text:"Сегодня "+d.getDate()+" "+MONTHS[d.getMonth()]+" "+d.getFullYear()+", "+DAYS[d.getDay()]+" 📅"};
+  }
+
+  /* --- заметки --- */
+  if((m=low.match(/(?:запиши|запомни)[:\s]+(.+)/))){
+    var noteText=t.substr(low.indexOf(m[1])).replace(/^[:\s]+/,"").trim();
+    return {text:brainNote(noteText)};
+  }
+  if((m=low.match(/удали(?:ть)? (?:заметку|запись)?\s*№?\s*(\d+)/)))
+    return {text:noteDelete(+m[1]-1)};
+  if(/удали все заметки|очисти заметки|сотри заметки/.test(low))
+    return {text:notesClear()};
+  if(/(мои|список|покажи|все)?\s*(заметки|записи|заметку)|что (ты )?запомнила|что записала/.test(low))
+    return {text:brainNote("")};
+
+  /* --- калькулятор --- */
+  if((m=low.match(/(?:посчитай|вычисли|сколько будет|реши)[:\s]+(.+)/)))
+    return {text:calcAnswer(m[1])};
+  if(/^[\d\s+\-*/().^,:xx×÷]+$/i.test(low)&&/\d/.test(low)&&/[+\-*/^x×÷]/.test(low))
+    return {text:calcAnswer(t)};
+
+  /* --- конвертер --- */
+  if((m=low.match(/(-?\d+(?:[.,]\d+)?)\s*°?\s*([a-zа-я]+(?:ов|а)?)\s*(?:в|→|to|=)\s*°?\s*([a-zа-я]+(?:ов|а)?)/)))
+    return {text:convAnswer(+m[1].replace(",","."),m[2],m[3])};
+
+  /* --- таймер --- */
+  if((m=low.match(/таймер\s*(?:на)?\s*(\d+)\s*(мин|минут|минуты|с|сек|секунд|секунды|ч|час|часов)/))){
+    var mult={"мин":60,"минут":60,"минуты":60,"с":1,"сек":1,"секунд":1,"секунды":1,"ч":3600,"час":3600,"часов":3600}[m[2]];
+    return {text:brainTimer(+m[1]*mult>3600?Math.round(+m[1]*mult/60*10)/10:(m[2][0]==="с"&&m[1]*mult>=60?Math.round(m[1]*mult/60):+m[1]))};
+  }
+  if(/таймер|поставь будильник/.test(low))
+    return {text:"Сколько минут ставить? Например: «таймер на 5 минут»."};
+
+  /* --- случайности --- */
+  if(/брось кубик|кинь кубик|кубик\b|d6/.test(low))
+    return {text:"🎲 Выпало: "+(1+Math.floor(Math.random()*6))+"!"};
+  if(/монет|орел или решка|орёл или решка/.test(low))
+    return {text:"🪙 "+(Math.random()<.5?"Орёл!":"Решка!")};
+  if((m=low.match(/случайное число\s*(?:от)?\s*(-?\d+)\s*(?:до|-|—)\s*(-?\d+)/))){
+    var a=+m[1],b=+m[2];if(a>b){var q=a;a=b;b=q}
+    return {text:"🎰 "+(a+Math.floor(Math.random()*(b-a+1)))+" (от "+a+" до "+b+")"};
+  }
+  if(/случайное число|рандом/.test(low))
+    return {text:"🎰 "+Math.floor(Math.random()*100)+" (от 0 до 99). Можно точнее: «случайное число от 10 до 50»."};
+
+  /* --- пароль --- */
+  if(/пароль/.test(low)){
+    var len=/длинн/.test(low)?16:16;
+    return {text:"🔑 Сгенерировала надёжный пароль:\n"+genPassword(16)+"\nСкопируй — показываю только один раз!"};
+  }
+
+  /* --- настроение-контент --- */
+  if(/анекдот|шутк|пошути|смешн/.test(low))
+    return {text:pick(JOKES)+"\n(из встроенного набора — офлайн-собачка шутит только своим стоком 😄)"};
+  if(/факт|расскажи что-нибудь|интересное/.test(low))
+    return {text:"💡 "+pick(FACTS)};
+
+  /* --- управление --- */
+  if(/очисти чат|очисти историю|сотри чат|сброс истории/.test(low))
+    return {action:"clearchat",text:"Стираю нашу историю… Готово! Начинаем с чистого листа 🐾"};
+  if(/включи звук|озвучивай|говори вслух/.test(low))
+    return {action:"voiceon",text:"Включаю озвучку 🔊 Теперь буду озвучивать ответы."};
+  if(/выключи звук|молчи|перестань говорить/.test(low))
+    return {action:"voiceoff",text:"Хорошо, перехожу в тихий режим 🤫"};
+
+  /* --- честный фолбэк --- */
+  return {text:"Хмм, ван-ван, такого я ещё не выучила 🐶 Честно: я офлайн-бот на командах, не нейросеть — сложные вопросы не распарсю. Напиши «помощь», и я покажу весь список того, что умею по-настоящему."};
+}
+
+function calcAnswer(expr){
+  try{return "🧮 "+expr.trim()+" = "+fnum(calcEval(expr))}catch(e){return "Не вышло: "+e.message+". Пример: «посчитай (2+3)*4»"}
+}
+function convAnswer(v,from,to){
+  var a=findUnit(from),b=findUnit(to);
+  if(!a||!b||a[0]!==b[0])return "Так не конвертируется: "+from+" → "+to+". Длина к длине, вес к весу, температура к температуре. Пример: «5 км в мили».";
+  var r=conv(a[0],v,a[1],b[1]);
+  if(r===null)return "Так не конвертируется 🐶";
+  return "📏 "+fnum(v)+" "+UNITS[a[0]].u[a[1]][1]+" = "+fnum(Math.round(r*1e8)/1e8)+" "+UNITS[b[0]].u[b[1]][1];
+}
+function noteDelete(idx){
+  if(idx<0||idx>=S.notes.length)return "Заметки с номером "+(idx+1)+" нет. Скажи «мои заметки» — покажу список.";
+  var rm=S.notes.splice(idx,1)[0];DB.set("notes",S.notes);renderNotes();
+  return "Удалила: «"+rm.t+"» ✂️";
+}
+function notesClear(){
+  S.notes=[];DB.set("notes",[]);renderNotes();
+  return "Все заметки стёрты 🧹";
+}
+function genPassword(len){
+  var cs="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*-_=+";
+  var out="";
+  try{var arr=new Uint32Array(len);crypto.getRandomValues(arr);
+    for(var i=0;i<len;i++)out+=cs[arr[i]%cs.length];
+  }catch(e){for(var j=0;j<len;j++)out+=cs[Math.floor(Math.random()*cs.length)]}
+  return out;
+}
+function renderUser(){
+  var el=$("#setUser");if(el&&S.user)el.value=S.user;
+}
+</script>
+<script>
+"use strict";
+/* ============ Инструменты: калькулятор, конвертер, таймер, пароль, случайности ============ */
+
+/* ---- калькулятор ---- */
+var CALC_KEYS=["C","←","(",")","7","8","9","÷","4","5","6","×","1","2","3","-","0",".","^","+","±","%","=",""];
+function calcRender(){
+  var g=$("#calcGrid");g.innerHTML="";
+  CALC_KEYS.forEach(function(k){
+    var b=document.createElement("button");
+    b.textContent=k;
+    if("÷×-+^".indexOf(k)>=0)b.className="op";
+    if(k==="=")b.className="eq";
+    if(k==="")b.disabled=true,b.style.opacity=".25";
+    b.addEventListener("click",function(){calcKey(k)});
+    g.appendChild(b);
+  });
+  calcShow(S.calc,"");
+}
+function calcShow(cur,res){
+  $("#calcOut .cx").textContent=cur;
+  $("#calcOut .cv").textContent=res!==""?res:(cur?cur:"0");
+}
+function calcKey(k){
+  if(k==="C"){S.calc="";calcShow("","0");DB.set("calc","");return}
+  if(k==="←"){S.calc=S.calc.slice(0,-1);calcShow(S.calc);DB.set("calc",S.calc);return}
+  if(k==="±"){calcToggleSign();return}
+  if(k==="%"){calcPercent();return}
+  if(k==="="){calcEquals();return}
+  S.calc+=k;calcShow(S.calc);DB.set("calc",S.calc);
+}
+function calcToggleSign(){
+  var m=/(\d+\.?\d*)$/.exec(S.calc);
+  if(!m)return;
+  var start=S.calc.length-m[0].length;
+  if(start>0&&S.calc[start-1]==="-"&&(start===1||"+-*÷×^(".indexOf(S.calc[start-2])>=0))
+    S.calc=S.calc.slice(0,start-1)+S.calc.slice(start);
+  else S.calc=S.calc.slice(0,start)+"(-"+m[0];
+  calcShow(S.calc);DB.set("calc",S.calc);
+}
+function calcPercent(){
+  var m=/(\d+\.?\d*)$/.exec(S.calc);
+  if(!m)return;
+  S.calc=S.calc.slice(0,S.calc.length-m[0].length)+String(parseFloat(m[0])/100);
+  calcShow(S.calc);DB.set("calc",S.calc);
+}
+function calcEquals(){
+  if(!S.calc)return;
+  try{
+    var v=calcEval(S.calc);
+    var line=S.calc+" = "+fnum(v);
+    calcShow(S.calc,fnum(v));
+    S.calc=String(fnum(v));
+    DB.set("calc",S.calc);
+    koSay("🧮 "+line,false);
+  }catch(e){calcShow(S.calc,"Ошибка");toast(e.message)}
+}
+
+/* ---- конвертер UI ---- */
+function convUnits(kind){
+  var out=[],u=UNITS[kind].u;
+  for(var k in u)out.push(k);
+  return out;
+}
+function convFill(){
+  var kind=$("#cvKind").value;
+  var units=convUnits(kind);
+  var f=$("#cvFrom"),t=$("#cvTo");
+  f.innerHTML="";t.innerHTML="";
+  units.forEach(function(u){
+    f.insertAdjacentHTML("beforeend",'<option>'+u+'</option>');
+    t.insertAdjacentHTML("beforeend",'<option>'+u+'</option>');
+  });
+  if(units.length>1)t.selectedIndex=1;
+  cvUpdate();
+}
+function cvUpdate(){
+  var kind=$("#cvKind").value;
+  var v=parseFloat($("#cvVal").value);
+  var from=$("#cvFrom").value,to=$("#cvTo").value;
+  var r=$("#cvRes");
+  if(isNaN(v)){r.textContent="";return}
+  var res=conv(kind,v,from,to);
+  r.textContent=(res===null)?"Так нельзя 🐶":
+    fnum(Math.round(res*1e8)/1e8)+" "+UNITS[kind].u[to][1];
+}
+
+/* ---- таймер ---- */
+var TM={left:0,tmr:null};
+function toolsTimerStart(sec){
+  if(TM.tmr)return "Уже идёт таймер — сначала «Стоп».";
+  if(!(sec>0))return "Непонятное время 🐶";
+  TM.left=Math.round(sec);
+  TM.tmr=setInterval(function(){
+    TM.left--;
+    tmShow();
+    if(TM.left<=0){
+      clearInterval(TM.tmr);TM.tmr=null;
+      tmShow();
+      beep(3);
+      toast("⏰ Время вышло!");
+      koSay("⏰ Время вышло! Ван-ван, таймер закончился!",true);
+    }
+  },1000);
+  tmShow();
+  return "ok";
+}
+function tmShow(){
+  var el=$("#tmDisp"),s=Math.max(0,TM.left);
+  var mn=Math.floor(s/60),sc=s%60;
+  el.textContent=(mn<10?"0":"")+mn+":"+(sc<10?"0":"")+sc;
+  el.classList.toggle("run",!!TM.tmr);
+}
+function beep(times){
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return;
+    var a=new AC();
+    for(var i=0;i<(times||1);i++){
+      var o=a.createOscillator(),g=a.createGain();
+      o.connect(g);g.connect(a.destination);
+      o.frequency.value=880;o.type="sine";
+      var t0=a.currentTime+i*0.45;
+      g.gain.setValueAtTime(0.0001,t0);
+      g.gain.exponentialRampToValueAtTime(.25,t0+.03);
+      g.gain.exponentialRampToValueAtTime(.0001,t0+.35);
+      o.start(t0);o.stop(t0+.4);
+    }
+  }catch(e){/* без звука — но таймер всё равно сработает */}
+}
+</script>
+<script>
+"use strict";
+/* ============ Чат, заметки, голос, настройки, запуск ============ */
+
+/* ---- чат ---- */
+function chatAdd(who,text,save){
+  var box=$("#chatMsgs");
+  var d=document.createElement("div");
+  d.className="msg "+who;
+  var w=document.createElement("div");w.className="who";
+  w.textContent=who==="ko"?"Корона 🐶":"Ты";
+  var b=document.createElement("div");b.className="bb";
+  b.textContent=text; /* textContent — никакого HTML из текста */
+  d.appendChild(w);d.appendChild(b);
+  box.appendChild(d);
+  box.scrollTop=box.scrollHeight;
+  if(save!==false){
+    S.chat.push({who:who,t:text,ts:Date.now()});
+    if(S.chat.length>200)S.chat.splice(0,S.chat.length-200);
+    DB.set("chat",S.chat);
+  }
+}
+function chatRestore(){
+  var box=$("#chatMsgs");box.innerHTML="";
+  if(!S.chat.length){
+    chatAdd("ko","Привет, ван-ван! 🐶 Я Корона — полностью офлайн-ассистент: мне не нужен интернет. Напиши «помощь», и покажу всё, что умею по-настоящему.",false);
+    S.chat=[];DB.set("chat",[]);
+    return;
+  }
+  S.chat.forEach(function(m){chatAdd(m.who,m.t,false)});
+  box.scrollTop=box.scrollHeight;
+}
+var koSpeaking=false;
+function koSay(text,forceSpeak){
+  chatAdd("ko",text);
+  if((S.voiceOn||forceSpeak)&&!koSpeaking)AVoice.speak(text);
+}
+function chatSend(){
+  var inp=$("#chatInput");
+  var t=inp.value.trim();
+  if(!t)return;
+  inp.value="";
+  chatAdd("user",t);
+  var r=brainReply(t);
+  if(r.action==="clearchat"){
+    S.chat=[];DB.set("chat",[]);
+    var box=$("#chatMsgs");box.innerHTML="";
+    koSay(r.text);return;
+  }
+  if(r.action==="voiceon"){S.voiceOn=true;DB.set("voiceOn",true);renderVoiceBtn();koSay(r.text);return}
+  if(r.action==="voiceoff"){S.voiceOn=false;DB.set("voiceOn",false);renderVoiceBtn();chatAdd("ko",r.text);return}
+  koSay(r.text);
+}
+
+/* ---- быстрые чипы ---- */
+var CHIPS=["помощь","который час","посчитай 12*(3+4)","5 км в мили","запиши: купить хлеб","таймер на 5 минут","анекдот","сгенерируй пароль","брось кубик"];
+function chipsRender(){
+  var row=$("#chipRow");row.innerHTML="";
+  CHIPS.forEach(function(c){
+    var b=document.createElement("button");
+    b.className="chip";b.textContent=c;
+    b.addEventListener("click",function(){
+      $("#chatInput").value=c;chatSend();
+    });
+    row.appendChild(b);
+  });
+}
+
+/* ---- голос ---- */
+var AVoice={
+  rec:null,recOn:false,
+  supported:function(){return !!(window.SpeechRecognition||window.webkitSpeechRecognition)},
+  speak:function(text){
+    try{
+      if(!window.speechSynthesis)return;
+      speechSynthesis.cancel();
+      var u=new SpeechSynthesisUtterance(String(text).replace(/[🐶🐾🎲🪙🎰⏰⏱🔑🧮📏💡🧹✂️🔊🤫⬇🗑]/g,""));
+      u.lang="ru-RU";
+      var vs=speechSynthesis.getVoices();
+      var sel=S.voiceName&&vs.filter(function(v){return v.name===S.voiceName})[0];
+      if(sel)u.voice=sel;
+      u.rate=1.05;u.pitch=1.15;
+      speechSynthesis.speak(u);
+    }catch(e){}
+  },
+  listen:function(onResult,onEnd){
+    var self=this;
+    if(!self.supported()){
+      toast("Распознавание речи тут не поддерживается. Пиши текстом — так даже надёжнее 🐶");
+      if(onEnd)onEnd();return;
+    }
+    if(self.recOn){try{self.rec.stop()}catch(e){}return}
+    var R=window.SpeechRecognition||window.webkitSpeechRecognition;
+    self.rec=new R();
+    self.rec.lang="ru-RU";self.rec.interimResults=false;
+    self.recOn=true;
+    $("#btnMic").classList.add("rec");
+    self.rec.onresult=function(e){
+      var t=e.results[0][0].transcript;
+      if(onResult)onResult(t);
+    };
+    self.rec.onerror=function(){};
+    self.rec.onend=function(){
+      self.recOn=false;$("#btnMic").classList.remove("rec");
+      if(onEnd)onEnd();
+    };
+    try{self.rec.start();toast("Слушаю… скажи команду 🎤")}
+    catch(e){self.recOn=false;$("#btnMic").classList.remove("rec")}
+  },
+  fillVoices:function(){
+    var sel=$("#setVoice");
+    if(!window.speechSynthesis||!sel)return;
+    var vs=speechSynthesis.getVoices().filter(function(v){return /ru/i.test(v.lang)});
+    sel.innerHTML='<option value="">— голос системы по умолчанию —</option>';
+    vs.forEach(function(v){
+      sel.insertAdjacentHTML("beforeend",'<option value="'+esc(v.name)+'">'+esc(v.name+" ("+v.lang+")")+'</option>');
+    });
+    if(S.voiceName)sel.value=S.voiceName;
+  }
+};
+
+/* ---- заметки UI ---- */
+function renderNotes(){
+  var box=$("#noteList");box.innerHTML="";
+  $("#noteCnt").textContent=S.notes.length?"("+S.notes.length+")":"";
+  $("#noteEmpty").style.display=S.notes.length?"none":"";
+  S.notes.forEach(function(n,i){
+    var d=document.createElement("div");d.className="note";
+    var t=document.createElement("div");t.className="nt";t.textContent=n.t;
+    var dt=document.createElement("div");dt.className="nd";
+    var dd=new Date(n.ts);
+    dt.textContent=dd.getDate()+"."+String(dd.getMonth()+1).padStart(2,"0")+"."+dd.getFullYear();
+    var b=document.createElement("button");b.textContent="✕";b.title="Удалить";
+    b.addEventListener("click",function(){koSay(noteDelete(i));});
+    t.appendChild(dt);d.appendChild(t);d.appendChild(b);
+    box.appendChild(d);
+  });
+}
+function noteExport(){
+  if(!S.notes.length){toast("Заметок пока нет");return}
+  var txt=S.notes.map(function(n,i){return (i+1)+". ["+new Date(n.ts).toLocaleString()+"] "+n.t}).join("\n");
+  dlFile("korone-notes.txt",txt,"text/plain");
+  toast("Скачиваю заметки 📥");
+}
+function dlFile(name,content,mime){
+  try{
+    var b=new Blob([content],{type:(mime||"application/octet-stream")});
+    var u=URL.createObjectURL(b);
+    var a=document.createElement("a");
+    a.href=u;a.download=name;document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(u);a.remove()},300);
+  }catch(e){toast("Не получилось сохранить файл")}
+}
+function exportAll(){
+  var data={app:"Korone AI",v:"1.0",exported:new Date().toISOString(),
+    user:S.user,notes:S.notes,chat:S.chat};
+  dlFile("korone-backup.json",JSON.stringify(data,null,2),"application/json");
+  toast("Резервная копия скачивается 📥");
+}
+
+/* ---- озвучка-кнопка ---- */
+function renderVoiceBtn(){
+  var b=$("#btnTts");
+  b.textContent=S.voiceOn?"🔊 Голос":"🔈 Тихо";
+  b.classList.toggle("on",S.voiceOn);
+  var ck=$("#setVoiceOn");if(ck)ck.checked=S.voiceOn;
+}
+
+/* ---- запуск ---- */
+function koInit(){
+  /* вкладки */
+  $$("#nav button").forEach(function(b){
+    b.addEventListener("click",function(){showView(b.dataset.v)});
+  });
+  /* чат */
+  $("#btnSend").addEventListener("click",chatSend);
+  $("#chatInput").addEventListener("keydown",function(e){if(e.key==="Enter")chatSend()});
+  $("#btnMic").addEventListener("click",function(){
+    AVoice.listen(function(t){$("#chatInput").value=t;chatSend()});
+  });
+  chipsRender();chatRestore();
+  /* озвучка */
+  renderVoiceBtn();
+  $("#btnTts").addEventListener("click",function(){
+    S.voiceOn=!S.voiceOn;DB.set("voiceOn",S.voiceOn);
+    renderVoiceBtn();
+    if(S.voiceOn)AVoice.speak("Голос включён, ван-ван!");
+  });
+  if(window.speechSynthesis){
+    AVoice.fillVoices();
+    speechSynthesis.onvoiceschanged=function(){AVoice.fillVoices()};
+  }
+  /* заметки */
+  $("#btnNoteAdd").addEventListener("click",function(){
+    var v=$("#noteInput").value.trim();
+    if(!v){toast("Пустая заметка 🐶");return}
+    $("#noteInput").value="";
+    koSay(brainNote(v));
+    showView("notes");
+  });
+  $("#noteInput").addEventListener("keydown",function(e){if(e.key==="Enter")$("#btnNoteAdd").click()});
+  $("#btnNotesExport").addEventListener("click",noteExport);
+  $("#btnNotesClear").addEventListener("click",function(){
+    if(!S.notes.length){toast("Уже пусто");return}
+    koSay(notesClear());showView("notes");
+  });
+  renderNotes();
+  /* инструменты */
+  calcRender();
+  $("#cvKind").addEventListener("change",convFill);
+  ["#cvVal","#cvFrom","#cvTo"].forEach(function(id){
+    $(id).addEventListener("input",cvUpdate);$(id).addEventListener("change",cvUpdate);
+  });
+  convFill();
+  $("#btnTmStart").addEventListener("click",function(){
+    var sec=Math.round(parseFloat($("#tmMin").value||"0")*60);
+    var r=toolsTimerStart(sec);
+    toast(r==="ok"?"Таймер пошёл ⏱":r);
+  });
+  $("#btnTmStop").addEventListener("click",function(){
+    if(TM.tmr){clearInterval(TM.tmr);TM.tmr=null;tmShow();toast("Таймер остановлен")}
+    else toast("Таймер и не шёл 🐶");
+  });
+  $("#btnPass").addEventListener("click",function(){
+    $("#passOut").textContent=genPassword(+$("#passLen").value);
+  });
+  $("#btnDice").addEventListener("click",function(){$("#randOut").textContent="🎲 "+(1+Math.floor(Math.random()*6))});
+  $("#btnCoin").addEventListener("click",function(){$("#randOut").textContent=Math.random()<.5?"🪙 Орёл":"🪙 Решка"});
+  /* настройки */
+  $("#setVoiceOn").addEventListener("change",function(){
+    S.voiceOn=this.checked;DB.set("voiceOn",S.voiceOn);renderVoiceBtn();
+  });
+  $("#setVoice").addEventListener("change",function(){
+    S.voiceName=this.value;DB.set("voiceName",S.voiceName);
+    if(S.voiceOn)AVoice.speak("Так я звучу теперь");
+  });
+  $("#btnSaveSet").addEventListener("click",function(){
+    S.user=$("#setUser").value.trim();DB.set("user",S.user);
+    toast(S.user?"Сохранила! Привет, "+S.user+"! 🐾":"Сохранила");
+  });
+  $("#btnExportAll").addEventListener("click",exportAll);
+  $("#btnWipe").addEventListener("click",function(){
+    ["notes","chat","user","voiceOn","voiceName","calc"].forEach(DB.del);
+    S.notes=[];S.chat=[];S.user="";S.voiceOn=false;S.voiceName="";S.calc="";
+    renderNotes();chatRestore();calcRender();renderVoiceBtn();
+    $("#setUser").value="";$("#passOut").textContent="";
+    toast("Всё стёрто 🧹 Начинаем с нуля");
+    koSay("Память почищена! Привет, мы кажется незнакомы — кто ты? 🐶",false);
+  });
+  renderUser();
+}
+if(document.readyState==="loading"){
+  document.addEventListener("DOMContentLoaded",koInit);
+}else koInit();
+
+/* ---- публичный API (для тестов) ---- */
+window.KORONE={
+  v:"1.0",
+  brainReply:brainReply,calcEval:calcEval,conv:conv,findUnit:findUnit,
+  genPassword:genPassword,chatAdd:chatAdd,
+  state:S,ready:function(){return !!window.KORONE}
+};
+</script>
+</body>
+</html>
