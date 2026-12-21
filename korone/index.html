@@ -7,8 +7,8 @@
 <title>Korone AI — офлайн-ассистент</title>
 <style>
 :root{
-  --bg:#000000;--pan:#0a0a0c;--pan2:#121216;--line:#232327;
-  --tx:#e8eaf2;--dim:#8a8f9f;--acc:#cfd3dd;--acc2:#8a8f9f;
+  --bg:#000000;--pan:#070708;--pan2:#111114;--line:#1e1e22;
+  --tx:#e4e6ec;--dim:#7d8290;--acc:#c9cdd6;--acc2:#7d8290;
   --ok:#3ecf8e;--err:#ff5c5c;--r:14px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -25,12 +25,10 @@ input,select,textarea{font:inherit;color:var(--tx);background:var(--pan2);
 input:focus,select:focus{border-color:#5a5f6e}
 ::selection{background:var(--acc);color:#111}
 /* ---------- шапка ---------- */
-#top{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 14px;
-  border-bottom:1px solid var(--line);background:#050506}
-#top .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:700;
-  background:#131317;border:1px solid var(--line);color:var(--acc);flex:0 0 auto}
+#top{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:12px 16px;
+  border-bottom:1px solid var(--line);background:#000}
 #top .tt{flex:1;min-width:0}
-#top .tt b{font-size:15.5px;letter-spacing:.3px}
+#top .tt b{font-size:14px;letter-spacing:2.5px;font-weight:700;color:#e8eaf2}
 #top .st{font-size:11px;color:var(--dim);display:flex;align-items:center;gap:5px}
 #top .st .dot{width:7px;height:7px;border-radius:50%;background:var(--dim);box-shadow:0 0 6px var(--dim)}
 #btnTts{flex:0 0 auto;padding:7px 11px;border-radius:10px;border:1px solid var(--line);
@@ -47,8 +45,8 @@ input:focus,select:focus{border-color:#5a5f6e}
 #chatMsgs{flex:1 1 auto;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
 .msg{max-width:84%;padding:9px 13px;border-radius:var(--r);white-space:pre-wrap;word-wrap:break-word}
 .msg.ko{align-self:flex-start;background:var(--pan2);border:1px solid var(--line);border-bottom-left-radius:4px}
-.msg.user{align-self:flex-end;background:#191a20;
-  border:1px solid #35363e;border-bottom-right-radius:4px}
+.msg.user{align-self:flex-end;background:#161618;
+  border:1px solid #2c2c31;border-bottom-right-radius:4px}
 .msg .who{font-size:10.5px;color:var(--dim);margin-bottom:3px}
 .msg.err{border-color:var(--err)}
 .chip{display:inline-block;padding:6px 11px;border-radius:999px;border:1px solid var(--line);
@@ -124,12 +122,11 @@ label.ck{display:flex;gap:9px;align-items:center;color:var(--dim);font-size:14px
 </head>
 <body>
 <header id="top">
-  <div class="av">K</div>
   <div class="tt">
-    <b>Korone AI</b>
+    <b>KORONE</b>
     <div class="st"><span class="dot"></span>офлайн — интернет не используется</div>
   </div>
-  <button id="btnTts" title="Озвучка ответов">🔈 Озвучка</button>
+  <button id="btnTts" title="Озвучка ответов">Озвучка</button>
 </header>
 
 <!-- ================= ЧАТ ================= -->
@@ -138,7 +135,7 @@ label.ck{display:flex;gap:9px;align-items:center;color:var(--dim);font-size:14px
   <div id="chipRow"></div>
   <div id="chatRow">
     <input id="chatInput" placeholder="Напиши Короне…" autocomplete="off">
-    <button id="btnMic" title="Голосовой ввод">🎤</button>
+    <button id="btnMic" title="Голосовой ввод">🎙</button>
     <button id="btnSend" title="Отправить">➤</button>
   </div>
 </section>
@@ -157,7 +154,7 @@ label.ck{display:flex;gap:9px;align-items:center;color:var(--dim);font-size:14px
     <div id="noteList"></div>
     <div id="noteEmpty">Пусто. Добавь заметку или напиши в чате «запиши: молоко»</div>
     <div class="row" style="margin-top:9px">
-      <button class="btn sm" id="btnNotesExport">⬇ Скачать .txt</button>
+      <button class="btn sm" id="btnNotesExport">Скачать .txt</button>
       <button class="btn sm danger" id="btnNotesClear">Удалить все</button>
     </div>
   </div>
@@ -209,8 +206,8 @@ label.ck{display:flex;gap:9px;align-items:center;color:var(--dim);font-size:14px
   <div class="card">
     <h3>Случайности</h3>
     <div class="row">
-      <button class="btn" id="btnDice">🎲 Кубик</button>
-      <button class="btn" id="btnCoin">🪙 Монетка</button>
+      <button class="btn" id="btnDice">Кубик</button>
+      <button class="btn" id="btnCoin">Монетка</button>
     </div>
     <div id="randOut" class="resBig"></div>
   </div>
@@ -234,8 +231,8 @@ label.ck{display:flex;gap:9px;align-items:center;color:var(--dim);font-size:14px
     <h3>Данные</h3>
     <p style="margin-bottom:9px">Всё хранится только в этом браузере (localStorage). Никаких серверов.</p>
     <div class="row">
-      <button class="btn" id="btnExportAll">⬇ Скачать резервную копию (.json)</button>
-      <button class="btn danger" id="btnWipe">🗑 Стереть всё</button>
+      <button class="btn" id="btnExportAll">Скачать резервную копию (.json)</button>
+      <button class="btn danger" id="btnWipe">Стереть всё</button>
     </div>
   </div>
   <div class="card">
@@ -245,10 +242,10 @@ label.ck{display:flex;gap:9px;align-items:center;color:var(--dim);font-size:14px
 </section>
 
 <nav id="nav">
-  <button data-v="chat" class="on"><span class="ic">💬</span>Чат</button>
-  <button data-v="notes"><span class="ic">📝</span>Заметки</button>
-  <button data-v="tools"><span class="ic">🧰</span>Инструменты</button>
-  <button data-v="set"><span class="ic">⚙️</span>Настройки</button>
+  <button data-v="chat" class="on">Чат</button>
+  <button data-v="notes">Заметки</button>
+  <button data-v="tools">Инструменты</button>
+  <button data-v="set">Настройки</button>
 </nav>
 <div id="toast"></div>
 <script>
@@ -343,16 +340,29 @@ function calcEval(src){
 /* ---- конвертер величин (честные константы) ---- */
 var UNITS={
   len:{label:"Длина",u:{
-    "мм":[.001,"мм"],"см":[.01,"см"],"м":[1,"м"],"км":[1000,"км"],
-    "миля":[1609.344,"мили"],"мили":[1609.344,"мили"],"фут":[.3048,"фута"],
-    "дюйм":[.0254,"дюйма"],"ярд":[.9144,"ярда"]}},
+    "мм":[.001,"мм"],"миллиметр":[.001,"миллиметров"],"миллиметров":[.001,"миллиметров"],
+    "см":[.01,"см"],"сантиметр":[.01,"сантиметров"],"сантиметра":[.01,"сантиметров"],"сантиметров":[.01,"сантиметров"],
+    "дм":[.1,"дм"],"дециметр":[.1,"дециметров"],
+    "м":[1,"м"],"метр":[1,"метров"],"метра":[1,"метров"],"метров":[1,"метров"],
+    "км":[1000,"км"],"километр":[1000,"километров"],"километра":[1000,"километров"],"километров":[1000,"километров"],
+    "миля":[1609.344,"мили"],"мили":[1609.344,"мили"],"миль":[1609.344,"мили"],
+    "фут":[.3048,"фута"],"фута":[.3048,"фута"],"футов":[.3048,"фута"],
+    "дюйм":[.0254,"дюйма"],"дюйма":[.0254,"дюйма"],"дюймов":[.0254,"дюйма"],
+    "ярд":[.9144,"ярда"],"ярда":[.9144,"ярда"],"ярдов":[.9144,"ярда"]}},
   wt:{label:"Вес",u:{
-    "мг":[1e-6,"мг"],"г":[.001,"г"],"кг":[1,"кг"],"т":[1000,"т"],
+    "мг":[1e-6,"мг"],"миллиграмм":[1e-6,"миллиграммов"],"миллиграмма":[1e-6,"миллиграммов"],
+    "г":[.001,"г"],"грамм":[.001,"граммов"],"грамма":[.001,"граммов"],"граммов":[.001,"граммов"],
+    "кг":[1,"кг"],"килограмм":[1,"килограммов"],"килограмма":[1,"килограммов"],"килограммов":[1,"килограммов"],
+    "т":[1000,"т"],"тонна":[1000,"тонн"],"тонны":[1000,"тонн"],"тонн":[1000,"тонн"],
     "фунт":[.45359237,"фунта"],"фунта":[.45359237,"фунта"],"фунтов":[.45359237,"фунта"],
     "унция":[.0283495,"унции"],"унций":[.0283495,"унции"]}},
   tm:{label:"Время",u:{
-    "мс":[.001,"мс"],"с":[1,"с"],"сек":[1,"с"],"секунд":[1,"с"],"мин":[60,"мин"],
-    "минут":[60,"мин"],"ч":[3600,"ч"],"час":[3600,"час"],"часов":[3600,"часов"]}},
+    "мс":[.001,"мс"],"с":[1,"с"],"сек":[1,"с"],"секунд":[1,"с"],"секунда":[1,"секунд"],
+    "мин":[60,"мин"],"минут":[60,"мин"],"минута":[60,"минут"],
+    "ч":[3600,"ч"],"час":[3600,"часов"],"часа":[3600,"часов"],"часов":[3600,"часов"],
+    "день":[86400,"дней"],"дня":[86400,"дней"],"дней":[86400,"дней"],
+    "сутки":[86400,"суток"],"суток":[86400,"суток"],
+    "неделя":[604800,"недель"],"недели":[604800,"недель"],"недель":[604800,"недель"]}},
   tp:{label:"Температура",u:{
     "c":[1,"°C"],"°c":[1,"°C"],"с":[1,"°C"],"цельсий":[1,"°C"],
     "f":[1,"°F"],"°f":[1,"°F"],"фаренгейт":[1,"°F"],
@@ -395,13 +405,26 @@ function findUnit(word){ /* слово → [kind, ключ] */
   if(/кельвин/.test(w))return ["tp","кельвин"];
   if(/цельси/.test(w))return ["tp","цельсий"];
   if(/фаренгейт/.test(w))return ["tp","фаренгейт"];
+  /* нечёткий запас: опечатка в названии единицы */
+  if(w.length>=4&&typeof lev==="function"){
+    for(var k2 in UNITS){
+      for(var key in UNITS[k2].u){
+        if(lev(w,key)<=1)return [k2,key];
+      }
+    }
+  }
   return null;
 }
 </script>
 <script>
 "use strict";
-/* ============ Мозг Корон: честный оффлайн-распознаватель намерений ============ */
-/* Никакой нейросети и никакого притворства: ключевые слова → реальные действия.
+/* ============ Мозг v2: офлайн-движок с опечатко-устойчивостью ============ */
+/* Никакой нейросети и никакого притворства. Движок v2:
+   — нормализация текста, устойчивость к опечаткам (расстояние Левенштейна)
+   — числа словами («двадцать плюс три»)
+   — проценты, корни, степени, слова-операции
+   — конвертер с контекстом («а в фунты» помнит предыдущее значение)
+   — «сколько дней до даты»
    Чего не понимает — честно говорит об этом. */
 
 var JOKES=[
@@ -421,11 +444,114 @@ var FACTS=[
 var GREET=["Привет! Я на связи.","Здравствуйте! Чем могу помочь?","Приветствую! Напиши «помощь» — покажу возможности."];
 var pick=function(a){return a[Math.floor(Math.random()*a.length)]};
 var fnum=function(v){
-  if(Math.abs(v)>=1e15||Math.abs(v)<1e-9&&v!==0)return v.toExponential(6);
+  if(Math.abs(v)>=1e15||(Math.abs(v)<1e-9&&v!==0))return v.toExponential(6);
   return String(Math.round(v*1e10)/1e10);
 };
+var fmtTime=function(d){
+  function p(n){return (n<10?"0":"")+n}
+  return p(d.getHours())+":"+p(d.getMinutes());
+};
+var DAYS=["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"];
+var MONTHS=["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
 
-/* заметки: добавить/показать/удалить */
+/* ---------- нормализация и нечёткое сравнение ---------- */
+function normalize(t){
+  return String(t||"").toLowerCase()
+    .replace(/ё/g,"е")
+    .replace(/\s+/g," ")
+    .trim();
+}
+function lev(a,b){
+  if(a===b)return 0;
+  var m=a.length,n=b.length;
+  if(!m)return n; if(!n)return m;
+  var prev=new Array(n+1),cur=new Array(n+1),i,j;
+  for(j=0;j<=n;j++)prev[j]=j;
+  for(i=1;i<=m;i++){
+    cur[0]=i;
+    for(j=1;j<=n;j++){
+      cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    }
+    var tmp=prev;prev=cur;cur=tmp;
+  }
+  return prev[n];
+}
+/* есть ли в тексте ключевое слово (точное или с 1–2 опечатками) */
+function hasTok(toks,word){
+  var maxd=word.length>=7?2:1;
+  return toks.some(function(tk){
+    return tk===word||(tk.length>=4&&lev(tk,word)<=maxd);
+  });
+}
+
+/* ---------- числа словами ---------- */
+var NUMWORDS={"ноль":0,"один":1,"одна":1,"два":2,"две":2,"три":3,"четыре":4,"пять":5,"шесть":6,
+"семь":7,"восемь":8,"девять":9,"десять":10,"одиннадцать":11,"двенадцать":12,"тринадцать":13,
+"четырнадцать":14,"пятнадцать":15,"шестнадцать":16,"семнадцать":17,"восемнадцать":18,
+"девятнадцать":19,"двадцать":20,"тридцать":30,"сорок":40,"пятьдесят":50,"шестьдесят":60,
+"семьдесят":70,"восемьдесят":80,"девяносто":90,"сто":100,"двести":200,"триста":300,
+"четыреста":400,"пятьсот":500,"шестьсот":600,"семьсот":700,"восемьсот":800,"девятьсот":900,
+"тысяча":1000,"тысячи":1000,"тысяч":1000};
+function word2num(low){
+  low=String(low).trim();
+  if(/^\d+([.,]\d+)?$/.test(low))return parseFloat(low.replace(",","."));
+  var parts=low.split(/[\s-]+/),total=0,cur=0,i,v;
+  for(i=0;i<parts.length;i++){
+    v=NUMWORDS[parts[i]];
+    if(v===undefined)return null;
+    if(v===1000){cur=(cur||1)*1000;total+=cur;cur=0}
+    else cur+=v;
+  }
+  total+=cur;
+  return total;
+}
+
+/* ---------- арифметика словами и продвинутые операции ---------- */
+var MATH_OPS={"плюс":"+","минус":"-","умножить":"*","умножь":"*","умножение":"*",
+"разделить":"/","раздели":"/","поделить":"/","подели":"/","делить":"/","x":"*","х":"*"};
+function mathFromWords(low){
+  low=normalize(low);
+  low=low.replace(/корень из\s*([\d.,]+)/g,"($1)^0.5");
+  low=low.replace(/([\d.,]+)\s*%\s*от\s*/g,"($1/100)*");
+  low=low.replace(/ в квадрате/g,"^2").replace(/ в кубе/g,"^3").replace(/ в степени /g,"^");
+  low=low.replace(/([+\-*/^()])/g," $1 ").replace(/\s+/g," ");
+  var toks=low.split(/\s+/).filter(Boolean),out=[],i=0;
+  while(i<toks.length){
+    var t=toks[i];
+    if(t==="разделить"&&toks[i+1]==="на"){out.push("/");i+=2;continue}
+    if(t==="умножить"&&toks[i+1]==="на"){out.push("*");i+=2;continue}
+    if(t in MATH_OPS){out.push(MATH_OPS[t]);i++;continue}
+    if(t in NUMWORDS){
+      var ph=[t];i++;
+      while(i<toks.length&&(toks[i] in NUMWORDS)){ph.push(toks[i]);i++}
+      var n=word2num(ph.join(" "));
+      out.push(String(n));
+      continue;
+    }
+    if(/^[\d.]+$/.test(t)){out.push(t);i++;continue}
+    if(/^[+*/^().-]+$/.test(t)){out.push(t);i++;continue}
+    i++; /* служебные слова («сколько», «будет», «чему равно») — выбрасываем */
+  }
+  return out.join(" ").trim();
+}
+
+var HELP=
+"Вот что я реально умею (всё — без интернета):\n"+
+"⏰ Время и дата — «который час», «какое число»\n"+
+"🧮 Счёт — «посчитай 12*(3+4)/2», «двадцать плюс три», «корень из 81», «20% от 150», «2 в степени 10»\n"+
+"📏 Конвертер — «5 км в мили», «20 c в f», «3 кг в фунт»; потом можно просто «а в граммы»\n"+
+"📅 «сколько дней до 8 марта», «сколько дней до нового года»\n"+
+"Заметки — «запиши: купить молоко», «мои заметки», «удали заметку 1»\n"+
+"⏱ Таймер — «таймер на 5 минут»\n"+
+"🔑 Пароль — «сгенерируй пароль»\n"+
+"🎲 Кубик / монетка / случайное число\n"+
+"😄 «анекдот», «факт»\n"+
+"👤 «меня зовут Саша» — запомню имя; «как меня зовут» — вспомню\n"+
+"🧹 «очисти чат» — сотрёт историю\n"+
+"Понимаю опечатки: «привт», «сколко времени» — разберу.\n"+
+"И честно: я не нейросеть, а бот на командах — сложные разговорные вопросы не распарсю.";
+
+/* ---------- заметки ---------- */
 function brainNote(rest){
   if(rest){
     S.notes.unshift({t:rest,ts:Date.now()});
@@ -436,10 +562,30 @@ function brainNote(rest){
   if(!S.notes.length)return "Пока ни одной заметки. Скажи «запиши: …» — и запишу.";
   var lines=S.notes.slice(0,8).map(function(n,i){return (i+1)+". "+n.t});
   var more=S.notes.length>8?"\n…и ещё "+(S.notes.length-8)+" (полный список — во вкладке «Заметки»)":"";
-  return "Вот твои заметки:\n"+lines.join("\n")+more;
+  return "Твои заметки:\n"+lines.join("\n")+more;
+}
+function noteDelete(idx){
+  if(idx<0||idx>=S.notes.length)return "Заметки с номером "+(idx+1)+" нет. Скажи «мои заметки» — покажу список.";
+  var rm=S.notes.splice(idx,1)[0];DB.set("notes",S.notes);renderNotes();
+  return "Удалила: «"+rm.t+"»";
+}
+function notesClear(){
+  S.notes=[];DB.set("notes",[]);renderNotes();
+  return "Все заметки стёрты.";
+}
+function genPassword(len){
+  var cs="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*-_=+";
+  var out="";
+  try{var arr=new Uint32Array(len);crypto.getRandomValues(arr);
+    for(var i=0;i<len;i++)out+=cs[arr[i]%cs.length];
+  }catch(e){for(var j=0;j<len;j++)out+=cs[Math.floor(Math.random()*cs.length)]}
+  return out;
+}
+function renderUser(){
+  var el=$("#setUser");if(el&&S.user)el.value=S.user;
 }
 
-/* таймер через мозг */
+/* ---------- таймер через мозг ---------- */
 function brainTimer(m){
   if(!m||m<=0)return "Сколько минут ставить? Например: «таймер на 5 минут».";
   var res=toolsTimerStart(m*60);
@@ -448,37 +594,61 @@ function brainTimer(m){
     : res;
 }
 
-var fmtTime=function(d){
-  function p(n){return (n<10?"0":"")+n}
-  return p(d.getHours())+":"+p(d.getMinutes());
-};
-var DAYS=["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"];
-var MONTHS=["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+/* ---------- конвертер с контекстом ---------- */
+var CTX={lastConv:null};
+function convAnswer(v,from,to){
+  var a=findUnit(from),b=findUnit(to);
+  if(!a||!b||a[0]!==b[0])return "Так не конвертируется — длина к длине, вес к весу, температура к температуре. Пример: «5 км в мили».";
+  var r=conv(a[0],v,a[1],b[1]);
+  if(r===null)return "Так не конвертируется.";
+  CTX.lastConv={v:v,from:from};
+  return "📏 "+fnum(v)+" "+UNITS[a[0]].u[a[1]][1]+" = "+fnum(Math.round(r*1e8)/1e8)+" "+UNITS[b[0]].u[b[1]][1];
+}
 
-var HELP=
-"Вот что я реально умею (всё — без интернета):\n"+
-"⏰ Время и дата — «который час», «какое число»\n"+
-"🧮 Счёт — «посчитай 12*(3+4)/2»\n"+
-"📏 Конвертер — «5 км в мили», «20 c в f», «3 кг в фунт»\n"+
-"📝 Заметки — «запиши: купить молоко», «мои заметки», «удали заметку 1»\n"+
-"⏱ Таймер — «таймер на 5 минут»\n"+
-"🔑 Пароль — «сгенерируй пароль»\n"+
-"🎲 Кубик / 🪙 монетка / случайное число\n"+
-"😄 «анекдот», «факт»\n"+
-"👤 «меня зовут Саша» — запомню имя; «как меня зовут» — вспомню\n"+
-"🧹 «очисти чат» — сотрёт историю\n"+
-"И честно: я не нейросеть, а бот на командах — сложные разговорные вопросы не распарсю.";
+/* ---------- «сколько дней до …» ---------- */
+var MONTHNUM={"января":0,"февраля":1,"марта":2,"апреля":3,"мая":4,"июня":5,"июля":6,
+"августа":7,"сентября":8,"октября":9,"ноября":10,"декабря":11};
+function daysUntil(str){
+  var today=new Date();today.setHours(0,0,0,0);
+  var target=null,label=str;
+  if(/нового года|новый год/.test(str)){
+    target=new Date(today.getFullYear()+1,0,1);label="нового года";
+  }else{
+    var m=str.match(/(\d{1,2})\s+([а-я]+)/);
+    if(m&&MONTHNUM[m[2]]!==undefined){
+      var mo=MONTHNUM[m[2]];
+      target=new Date(today.getFullYear(),mo,+m[1]);
+      if(target<today)target=new Date(today.getFullYear()+1,mo,+m[1]);
+      label=m[1]+" "+m[2];
+    }
+  }
+  if(!target)return null;
+  var d=Math.round((target-today)/864e5);
+  if(d===0)return "До "+label+" — 0 дней: это сегодня!";
+  return "До "+label+" — "+d+" "+(d%10===1&&d%100!==11?"день":(d%10>=2&&d%10<=4&&(d%100<10||d%100>=20)?"дня":"дней"))+".";
+}
 
-/* --- главный вход: text → {text, action} --- */
+/* ---------- калькулятор ---------- */
+function calcAnswer(expr){
+  var s=mathFromWords(expr);
+  if(!s)return "Не понял выражение. Пример: «посчитай (2+3)*4».";
+  try{
+    var v=calcEval(s);
+    return "🧮 "+expr.trim()+" = "+fnum(v);
+  }catch(e){return "Не вышло: "+e.message+". Пример: «посчитай (2+3)*4» или «двадцать плюс три»."}
+}
+
+/* ---------- главный вход: text → {text, action} ---------- */
 function brainReply(raw){
   var t=String(raw||"").trim();
-  var low=t.toLowerCase().replace(/ё/g,"е");
+  var low=normalize(t);
+  var toks=low.split(/\s+/).filter(Boolean);
   var m;
 
   if(!t)return {text:"Напиши что-нибудь."};
 
-  /* --- приветствия и бытовое --- */
-  if(/^(привет|здравствуй|здравству|хай|хеллоу|салют|ку\b)/.test(low))
+  /* --- строгие правила (порядок важен) --- */
+  if(/^(привет|здравствуй|здравству|хай|салют|ку\b|доброе утро|добрый день|добрый вечер|доброй ночи)/.test(low))
     return {text:pick(GREET)+(S.user?", "+S.user:"")};
   if(/как (у тебя )?(дела|жизнь|настроение)|как ты\b|чё как|что как/.test(low))
     return {text:"Всё работает штатно. Чем помочь?"};
@@ -486,10 +656,11 @@ function brainReply(raw){
     return {text:"Всегда пожалуйста."};
   if(/(кто ты|что ты такое|ты бот|ты нейросеть|ты живая|ты человек)/.test(low))
     return {text:"Я Korone — офлайн-ассистент. Честно, без прикрас: не нейросеть, работаю по командам и ключевым словам, интернет мне не нужен. Напиши «помощь» — покажу всё, что умею."};
+  if(/как тебя зовут|тво[её] имя/.test(low))
+    return {text:"Меня зовут Korone. Я офлайн-ассистент: весь мой «мозг» — внутри этого файла."};
   if(/^(помощь|help|команды|что ты умеешь|что умеешь|умеешь|хелп|\/help)/.test(low))
     return {text:HELP};
 
-  /* --- имя пользователя --- */
   if((m=low.match(/меня зовут\s+(.{1,30})/))){
     var name=t.substr(low.indexOf(m[1]),m[1].length).replace(/[.!?,]+$/,"").trim();
     if(name){S.user=name;DB.set("user",name);renderUser();}
@@ -498,12 +669,15 @@ function brainReply(raw){
   if(/как меня зовут|мо[её] имя|кто я\b/.test(low))
     return {text:S.user?"Тебя зовут "+S.user+" — я помню.":"Пока не знаю твоего имени. Скажи: «меня зовут …»"};
 
-  /* --- время/дата --- */
   if(/который час|сколько времени|текущее время|^время\??$|подскажи время/.test(low))
-    return {text:"Сейчас "+fmtTime(new Date())+" ⏰"};
+    return {text:"Сейчас "+fmtTime(new Date())+"."};
   if(/какое (сегодня )?(число|дата)|какой (сегодня )?день|какая дата/.test(low)){
     var d=new Date();
-    return {text:"Сегодня "+d.getDate()+" "+MONTHS[d.getMonth()]+" "+d.getFullYear()+", "+DAYS[d.getDay()]+" 📅"};
+    return {text:"Сегодня "+d.getDate()+" "+MONTHS[d.getMonth()]+" "+d.getFullYear()+", "+DAYS[d.getDay()]+"."};
+  }
+  if((m=low.match(/сколько\s+(?:дней|дня|день)?\s*до\s+(.+)/))){
+    var du=daysUntil(m[1]);
+    return du?{text:du}:{text:"Дату не распознала. Скажи так: «сколько дней до 8 марта» или «до нового года»."};
   }
 
   /* --- заметки --- */
@@ -515,23 +689,32 @@ function brainReply(raw){
     return {text:noteDelete(+m[1]-1)};
   if(/удали все заметки|очисти заметки|сотри заметки/.test(low))
     return {text:notesClear()};
-  if(/(мои|список|покажи|все)?\s*(заметки|записи|заметку)|что (ты )?запомнила|что записала/.test(low))
+  if(/заметки|записи|что (ты )?запомнила|что записала/.test(low))
     return {text:brainNote("")};
 
-  /* --- калькулятор --- */
-  if((m=low.match(/(?:посчитай|вычисли|сколько будет|реши)[:\s]+(.+)/)))
-    return {text:calcAnswer(m[1])};
-  if(/^[\d\s+\-*/().^,:xx×÷]+$/i.test(low)&&/\d/.test(low)&&/[+\-*/^x×÷]/.test(low))
-    return {text:calcAnswer(t)};
-
-  /* --- конвертер --- */
+  /* --- конвертер (до калькулятора: «5 км в мили» не должен попасть в счёт) --- */
   if((m=low.match(/(-?\d+(?:[.,]\d+)?)\s*°?\s*([a-zа-я]+(?:ов|а)?)\s*(?:в|→|to|=)\s*°?\s*([a-zа-я]+(?:ов|а)?)/)))
     return {text:convAnswer(+m[1].replace(",","."),m[2],m[3])};
+  /* контекст конвертера: «а в фунты», «переведи в граммы» */
+  if((m=low.match(/^(?:а|и|ну)?\s*(?:переведи|а)\s*(?:это\s+)?(?:в|→)\s*°?\s*([a-zа-я]+)/))&&CTX.lastConv)
+    return {text:convAnswer(CTX.lastConv.v,CTX.lastConv.from,m[1])};
+  if(/^(?:а|и|ну)?\s*(?:переведи|а)\s*(?:это\s+)?(?:в|→)/.test(low)&&!CTX.lastConv)
+    return {text:"Сначала дай значение. Пример: «5 км в мили», потом можно просто «а в метры»."};
+
+  /* --- калькулятор --- */
+  if((m=low.match(/(?:посчитай|вычисли|сколько будет|реши|чему равно)[:\s]+(.+)/)))
+    return {text:calcAnswer(m[1])};
+  if((m=low.match(/^(?:корень из|скольких? процентов?|.*%.*от)\s*.+/)))
+    return {text:calcAnswer(t)};
+  if(/^[\d\s+\-*/().^xх×÷%]+$/.test(low)&&/\d/.test(low)&&/[+\-*/^xх×÷%]/.test(low))
+    return {text:calcAnswer(t)};
 
   /* --- таймер --- */
   if((m=low.match(/таймер\s*(?:на)?\s*(\d+)\s*(мин|минут|минуты|с|сек|секунд|секунды|ч|час|часов)/))){
     var mult={"мин":60,"минут":60,"минуты":60,"с":1,"сек":1,"секунд":1,"секунды":1,"ч":3600,"час":3600,"часов":3600}[m[2]];
-    return {text:brainTimer(+m[1]*mult>3600?Math.round(+m[1]*mult/60*10)/10:(m[2][0]==="с"&&m[1]*mult>=60?Math.round(m[1]*mult/60):+m[1]))};
+    var sec=+m[1]*mult;
+    var mins=sec>=60?Math.round(sec/60*10)/10:+m[1];
+    return {text:brainTimer(mins)};
   }
   if(/таймер|поставь будильник/.test(low))
     return {text:"Сколько минут ставить? Например: «таймер на 5 минут»."};
@@ -539,7 +722,7 @@ function brainReply(raw){
   /* --- случайности --- */
   if(/брось кубик|кинь кубик|кубик\b|d6/.test(low))
     return {text:"🎲 Выпало: "+(1+Math.floor(Math.random()*6))};
-  if(/монет|орел или решка|орёл или решка/.test(low))
+  if(/монет|орел или решка/.test(low))
     return {text:"🪙 "+(Math.random()<.5?"Орёл!":"Решка!")};
   if((m=low.match(/случайное число\s*(?:от)?\s*(-?\d+)\s*(?:до|-|—)\s*(-?\d+)/))){
     var a=+m[1],b=+m[2];if(a>b){var q=a;a=b;b=q}
@@ -549,10 +732,8 @@ function brainReply(raw){
     return {text:"Случайное число: "+Math.floor(Math.random()*100)+" (от 0 до 99). Можно точнее: «случайное число от 10 до 50»."};
 
   /* --- пароль --- */
-  if(/пароль/.test(low)){
-    var len=/длинн/.test(low)?16:16;
+  if(/пароль/.test(low))
     return {text:"🔑 Сгенерированный пароль:\n"+genPassword(16)+"\nСкопируй его сейчас — больше не покажу."};
-  }
 
   /* --- настроение-контент --- */
   if(/анекдот|шутк|пошути|смешн/.test(low))
@@ -568,39 +749,32 @@ function brainReply(raw){
   if(/выключи звук|молчи|перестань говорить/.test(low))
     return {action:"voiceoff",text:"Хорошо, перехожу в тихий режим."};
 
+  /* --- нечёткий запасной слой (опечатки в коротких командах) --- */
+  if(hasTok(toks,"привет")||hasTok(toks,"здравствуй")||hasTok(toks,"хай"))
+    return {text:pick(GREET)+(S.user?", "+S.user:"")};
+  if(hasTok(toks,"спасибо")||hasTok(toks,"благодарю"))
+    return {text:"Всегда пожалуйста."};
+  if(hasTok(toks,"помощь")||hasTok(toks,"помошь")||hasTok(toks,"команды"))
+    return {text:HELP};
+  if(hasTok(toks,"времени")||hasTok(toks,"время")||hasTok(toks,"вримя")||hasTok(toks,"часа"))
+    return {text:"Сейчас "+fmtTime(new Date())+"."};
+  if(hasTok(toks,"заметки")||hasTok(toks,"записи")||hasTok(toks,"заметку"))
+    return {text:brainNote("")};
+  if(hasTok(toks,"анекдот")||hasTok(toks,"шутку")||hasTok(toks,"шутка"))
+    return {text:pick(JOKES)+"\n(из встроенного набора)"};
+  if(hasTok(toks,"факт"))
+    return {text:"💡 "+pick(FACTS)};
+  if(hasTok(toks,"кубик"))
+    return {text:"🎲 Выпало: "+(1+Math.floor(Math.random()*6))};
+  if(hasTok(toks,"монет")||hasTok(toks,"монетку")||hasTok(toks,"монета"))
+    return {text:"🪙 "+(Math.random()<.5?"Орёл!":"Решка!")};
+  if(hasTok(toks,"пароль")||hasTok(toks,"пароль"))
+    return {text:"🔑 Сгенерированный пароль:\n"+genPassword(16)+"\nСкопируй его сейчас — больше не покажу."};
+  if(hasTok(toks,"таймер"))
+    return {text:"Сколько минут ставить? Например: «таймер на 5 минут»."};
+
   /* --- честный фолбэк --- */
   return {text:"Такого я пока не понимаю. Честно: я офлайн-бот на командах, не нейросеть — сложные вопросы не распарсю. Напиши «помощь» — покажу весь список того, что умею по-настоящему."};
-}
-
-function calcAnswer(expr){
-  try{return "🧮 "+expr.trim()+" = "+fnum(calcEval(expr))}catch(e){return "Не вышло: "+e.message+". Пример: «посчитай (2+3)*4»"}
-}
-function convAnswer(v,from,to){
-  var a=findUnit(from),b=findUnit(to);
-  if(!a||!b||a[0]!==b[0])return "Так не конвертируется: "+from+" → "+to+". Длина к длине, вес к весу, температура к температуре. Пример: «5 км в мили».";
-  var r=conv(a[0],v,a[1],b[1]);
-  if(r===null)return "Так не конвертируется — длина к длине, вес к весу, температура к температуре.";
-  return "📏 "+fnum(v)+" "+UNITS[a[0]].u[a[1]][1]+" = "+fnum(Math.round(r*1e8)/1e8)+" "+UNITS[b[0]].u[b[1]][1];
-}
-function noteDelete(idx){
-  if(idx<0||idx>=S.notes.length)return "Заметки с номером "+(idx+1)+" нет. Скажи «мои заметки» — покажу список.";
-  var rm=S.notes.splice(idx,1)[0];DB.set("notes",S.notes);renderNotes();
-  return "Удалила: «"+rm.t+"» ✂️";
-}
-function notesClear(){
-  S.notes=[];DB.set("notes",[]);renderNotes();
-  return "Все заметки стёрты 🧹";
-}
-function genPassword(len){
-  var cs="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*-_=+";
-  var out="";
-  try{var arr=new Uint32Array(len);crypto.getRandomValues(arr);
-    for(var i=0;i<len;i++)out+=cs[arr[i]%cs.length];
-  }catch(e){for(var j=0;j<len;j++)out+=cs[Math.floor(Math.random()*cs.length)]}
-  return out;
-}
-function renderUser(){
-  var el=$("#setUser");if(el&&S.user)el.value=S.user;
 }
 </script>
 <script>
@@ -991,8 +1165,9 @@ if(document.readyState==="loading"){
 
 /* ---- публичный API (для тестов) ---- */
 window.KORONE={
-  v:"1.1",
+  v:"1.2",
   brainReply:brainReply,calcEval:calcEval,conv:conv,findUnit:findUnit,
+  normalize:normalize,lev:lev,word2num:word2num,mathFromWords:mathFromWords,
   genPassword:genPassword,chatAdd:chatAdd,
   state:S,ready:function(){return !!window.KORONE}
 };
