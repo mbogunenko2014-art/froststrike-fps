@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>NEURIX AI — офлайн-интерфейс с подключением ИИ</title>
+<link rel="preconnect" href="https://text.pollinations.ai">
+<link rel="preconnect" href="https://image.pollinations.ai">
+<title>NEURIX AI — чат с нейросетью без ключей</title>
 <style>
 :root{
   --bg:#0B0B0B; --pan:#171717; --pan2:#1F1F1F; --line:#262626; --line2:#303030;
@@ -217,7 +219,7 @@ a{color:var(--tx)}
       <div id="hello">
         <svg width="44" height="44" viewBox="0 0 26 26"><rect x="1.5" y="1.5" width="23" height="23" rx="6.5" fill="none" stroke="#ECECEC" stroke-width="1.4"/><path d="M8.5 18V8l9 10V8" fill="none" stroke="#ECECEC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <h1>NEURIX</h1>
-        <p id="helloSub">Чистый интерфейс для общения с ИИ. Подключи свой API-ключ — и получи честные ответы без посредников. Без ключа я не притворяюсь нейросетью.</p>
+        <p id="helloSub">Минималистичный чат с настоящей нейросетью — бесплатно и без ключей. Мозг — Pollinations, как у первой NEXUS AI. Нужен интернет.</p>
         <div class="hint">Всё локально: история — только в твоём браузере</div>
       </div>
       <div id="msgs"></div>
@@ -226,19 +228,19 @@ a{color:var(--tx)}
     <div id="viewStudio" style="display:none;overflow-y:auto;flex:1;min-height:0">
       <div class="panel">
         <h2>NEURIX Studio</h2>
-        <div class="sub">Честно: это <b>локальный процедурный генератор</b>, а не нейросеть — картинка строится математически из твоего запроса, прямо в браузере, без интернета. Для генерации нейросетью подключи API в настройках и используй Chat/Vision.</div>
+        <div class="sub">Генерация изображений нейросетью <b>Pollinations</b> — бесплатно и без ключей. Нужен интернет; одна картинка — около 10–30 секунд.</div>
         <div class="card">
           <h3>Что нарисовать</h3>
           <input id="stPrompt" type="text" placeholder="Например: тихий северный шум" style="width:100%">
           <div class="row">
             <select id="stStyle">
-              <option value="waves">Волны</option>
-              <option value="grid">Сетка</option>
-              <option value="orbits">Орбиты</option>
-              <option value="terrain">Рельеф</option>
+              <option value="cinematic">Кино</option>
+              <option value="abstract">Абстракция</option>
+              <option value="nature">Природа</option>
+              <option value="fantasy">Фэнтези</option>
             </select>
             <button class="btn" id="stGen">Сгенерировать</button>
-            <button class="btn" id="stDl" disabled>Скачать PNG</button>
+            <button class="btn" id="stDl" disabled>Открыть оригинал</button>
           </div>
           <div id="studioImgWrap"></div>
         </div>
@@ -305,7 +307,7 @@ a{color:var(--tx)}
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#ECECEC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
           </button>
         </div>
-        <div id="compHint">Enter — отправить, Shift+Enter — новая строка. История хранится только в этом браузере.</div>
+        <div id="compHint">Enter — отправить, Shift+Enter — новая строка. Ответы генерирует нейросеть Pollinations — нужен интернет. История — только в этом браузере.</div>
       </div>
     </div>
   </div>
@@ -323,18 +325,8 @@ a{color:var(--tx)}
       <input id="setName" type="text" placeholder="Как к тебе обращаться">
     </div>
     <div class="field">
-      <label>API-адрес (OpenAI-совместимый)</label>
-      <input id="setBase" type="text" placeholder="https://api.openai.com/v1">
-      <div class="note">Подойдёт OpenAI, OpenRouter, Groq, локальный сервер и др.</div>
-    </div>
-    <div class="field">
-      <label>Модель</label>
-      <input id="setModel" type="text" placeholder="gpt-4o-mini">
-    </div>
-    <div class="field">
-      <label>API-ключ</label>
-      <input id="setKey" type="password" placeholder="sk-…" autocomplete="off">
-      <div class="note">Ключ хранится только в этом браузере (localStorage) и уходит напрямую в выбранный API. Без ключа чат честно отвечает, что ИИ не подключён.</div>
+      <label>Нейросеть</label>
+      <div class="note" style="margin-top:0">Pollinations — бесплатная нейросеть, подключена автоматически. Ключи не нужны. Нужен интернет.</div>
     </div>
     <div class="actions">
       <button class="btn" id="btnSaveSet">Сохранить</button>
@@ -363,10 +355,10 @@ var DB={
 };
 
 var MODES={
-  chat:{name:"Chat",note:"Общение с ИИ",sys:"Ты NEURIX — полезный ИИ-ассистент. Отвечай чётко, структурно и по делу. Используй Markdown."},
-  code:{name:"Code",note:"Программирование: код можно запустить прямо здесь (кнопка «Запустить» у JS-блоков)",sys:"Ты NEURIX Code — опытный инженер-программист. Давай рабочий код в блоках с указанием языка, кратко объясняй решения."},
-  vision:{name:"Vision",note:"Анализ изображений: прикрепи картинку скрепкой — она уйдёт в модель вместе с вопросом",sys:"Ты NEURIX Vision — внимательно анализируешь изображения и отвечаешь детально."},
-  studio:{name:"Studio",note:"Локальный процедурный генератор изображений — честная математика, без нейросети",sys:""},
+  chat:{name:"Chat",note:"Общение с нейросетью — нужен интернет",sys:"Ты NEURIX — полезный ИИ-ассистент. Отвечай чётко, структурно и по делу. Используй Markdown."},
+  code:{name:"Code",note:"Программирование: JS-код можно запустить кнопкой «Запустить» у блока",sys:"Ты NEURIX Code — опытный инженер-программист. Давай рабочий код в блоках с указанием языка, кратко объясняй решения."},
+  vision:{name:"Vision",note:"Анализ изображений: прикрепи картинку скрепкой — уйдёт в модель вместе с вопросом",sys:"Ты NEURIX Vision — внимательно анализируешь изображения и отвечаешь детально."},
+  studio:{name:"Studio",note:"Генерация изображений нейросетью Pollinations — без ключей, нужен интернет",sys:""},
   plugins:{name:"Plugins",note:"Пять локальных инструментов: конвертер, пароли, счётчик текста, JSON, случайные числа",sys:""}
 };
 var CHAT_MODES=["chat","code","vision"];
@@ -375,11 +367,10 @@ var S={
   chats:DB.get("nx_chats",[]),
   active:DB.get("nx_active",null),
   mode:"chat",
-  settings:DB.get("nx_settings",{name:"",apiBase:"https://api.openai.com/v1",model:"gpt-4o-mini",key:""})
+  settings:DB.get("nx_settings",{name:""})
 };
 function saveChats(){DB.set("nx_chats",S.chats);DB.set("nx_active",S.active)}
 function saveSettings(){DB.set("nx_settings",S.settings)}
-function hasKey(){return !!(S.settings.key&&S.settings.apiBase)}
 
 function activeChat(){
   for(var i=0;i<S.chats.length;i++)if(S.chats[i].id===S.active)return S.chats[i];
@@ -465,7 +456,6 @@ function setMode(m){
   $("viewPlugins").style.display=m==="plugins"?"":"none";
   $("modeNote").textContent=MODES[m].note;
   $("inp").placeholder=m==="code"?"Опиши задачу или вставь код…":m==="vision"?"Вопрос про изображение…":"Сообщение…";
-  if(m==="studio"&&!$("studioImgWrap").dataset.done)studioRender("");
   openActive();
 }
 function renderProfile(){
@@ -475,20 +465,9 @@ function renderProfile(){
 }
 function openModal(){
   $("setName").value=S.settings.name||"";
-  $("setBase").value=S.settings.apiBase||"";
-  $("setModel").value=S.settings.model||"";
-  $("setKey").value=S.settings.key||"";
   $("modalWrap").classList.add("on");
 }
 function closeModal(){$("modalWrap").classList.remove("on")}
-function saveModal(){
-  S.settings.name=$("setName").value.trim();
-  S.settings.apiBase=$("setBase").value.trim()||"https://api.openai.com/v1";
-  S.settings.model=$("setModel").value.trim()||"gpt-4o-mini";
-  S.settings.key=$("setKey").value.trim();
-  saveSettings();renderProfile();closeModal();
-  toast(S.settings.key?"Настройки сохранены — ИИ подключён":"Сохранено. Ключ не задан — чат будет честно отвечать без ИИ");
-}
 function openSide(){$("side").classList.add("open");$("overlay").classList.add("on")}
 function closeSide(){$("side").classList.remove("open");$("overlay").classList.remove("on")}
 function dlFile(name,content,mime){
@@ -646,33 +625,38 @@ function helloRefresh(){
   $("hello").style.display=(CHAT_MODES.indexOf(S.mode)>=0&&(!c||c.messages.length===0))?"":"none";
 }
 
-/* honest offline replies — no fake AI */
-function offlineReply(text){
-  var t=(text||"").toLowerCase();
-  if(/привет|здравствуй|хай|здоров/.test(t))
-    return "Привет! Я NEURIX. Честно: чтобы я отвечал как настоящий ИИ, нужен API-ключ — открой «Настройки» (иконка профиля слева внизу) и вставь ключ любого OpenAI-совместимого сервиса. Пока ключа нет, притворяться нейросетью я не буду.\n\nЗато полностью офлайн работают **Plugins** и **Studio** — загляни во вкладки сверху.";
-  if(/что ты умеешь|помощь|помоги|help|команды/.test(t))
-    return "Вот что в мне есть по-настоящему:\n\n- **Chat / Code / Vision** — общение с ИИ через твой API-ключ (Настройки → API)\n- **Code** — JS-код из ответов можно запустить кнопкой «Запустить»\n- **Vision** — прикрепи изображение скрепкой, и оно уйдёт в модель\n- **Studio** — локальный процедурный генератор картинок (не нейросеть, честно подписан)\n- **Plugins** — конвертер единиц, пароли, счётчик текста, JSON, случайные числа\n- **История** — поиск, удаление, резервная копия в .json\n\nБез ключа я не даю «примерных ответов ИИ» — это было бы обманом.";
-  if(/кто ты|ты бот|ты нейросет|ты ии|что ты такое/.test(t))
-    return "Я **NEURIX** — интерфейс для работы с ИИ. Сам по себе я не нейросеть: ответы генерирует модель на том API, который ты подключишь в настройках. Без ключа я честно говорю, что ИИ не подключён.";
-  return null;
-}
-
+/* ---------- Pollinations: настоящий ИИ без ключей (как в первой NEXUS AI) ---------- */
+var P_OPENAI="https://text.pollinations.ai/openai";
+var P_TEXT="https://text.pollinations.ai";
 var APICTL=null,SENDING=false;
 function stopGen(){
   if(APICTL){try{APICTL.abort()}catch(e){}}
 }
+function buildApiMessages(chat){
+  var msgs=[{role:"system",content:MODES[chat.mode]?MODES[chat.mode].sys:MODES.chat.sys}];
+  var hist=chat.messages.slice(-20);
+  for(var i=0;i<hist.length;i++){
+    var m=hist[i];
+    if(m.role==="user"&&m.images&&m.images.length){
+      var parts=[{type:"text",text:m.text||"Опиши изображение"}];
+      for(var k=0;k<m.images.length;k++)parts.push({type:"image_url",image_url:{url:m.images[k]}});
+      msgs.push({role:"user",content:parts});
+    }else{
+      msgs.push({role:m.role,content:m.text||""});
+    }
+  }
+  return msgs;
+}
 function apiStream(msgs,onDelta){
-  var st=S.settings;
-  var base=st.apiBase.replace(/\/+$/,"");
+  if(typeof fetch!=="function")return Promise.reject(new Error("нет соединения с сетью (fetch недоступен)"));
   APICTL=(typeof AbortController!=="undefined")?new AbortController():null;
-  return fetch(base+"/chat/completions",{
+  return fetch(P_OPENAI,{
     method:"POST",
-    headers:{"Content-Type":"application/json","Authorization":"Bearer "+st.key},
-    body:JSON.stringify({model:st.model,messages:msgs,stream:true}),
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({model:"openai",messages:msgs,stream:true,referrer:"neurix-ai"}),
     signal:APICTL?APICTL.signal:undefined
   }).then(function(r){
-    if(!r.ok)return r.text().then(function(t){throw new Error("API "+r.status+": "+String(t).slice(0,300))});
+    if(!r.ok)return r.text().then(function(t){throw new Error("HTTP "+r.status+": "+String(t).slice(0,200))});
     var rd=r.body.getReader(),dec=new TextDecoder(),buf="",res="";
     function pump(){
       return rd.read().then(function(c){
@@ -694,22 +678,32 @@ function apiStream(msgs,onDelta){
       });
     }
     return pump();
+  }).catch(function(e){
+    /* честный запасной путь: простой GET-запрос без стрима */
+    if(/aborted/i.test(String(e&&e.message||e)))throw e;
+    return apiFallback(msgs,onDelta);
   });
 }
-function buildApiMessages(chat){
-  var msgs=[{role:"system",content:MODES[chat.mode]?MODES[chat.mode].sys:MODES.chat.sys}];
-  var hist=chat.messages.slice(-20);
-  for(var i=0;i<hist.length;i++){
-    var m=hist[i];
-    if(m.role==="user"&&m.images&&m.images.length){
-      var parts=[{type:"text",text:m.text||"Опиши изображение"}];
-      for(var k=0;k<m.images.length;k++)parts.push({type:"image_url",image_url:{url:m.images[k]}});
-      msgs.push({role:"user",content:parts});
-    }else{
-      msgs.push({role:m.role,content:m.text||""});
+function apiFallback(msgs,onDelta){
+  var sys="";
+  for(var i=0;i<msgs.length;i++)if(msgs[i].role==="system")sys=msgs[i].content;
+  var last="";
+  for(var j=msgs.length-1;j>=0;j--){
+    if(msgs[j].role==="user"){
+      last=(typeof msgs[j].content==="string")?msgs[j].content:(msgs[j].content&&msgs[j].content[0]&&msgs[j].content[0].text)||"";
+      break;
     }
   }
-  return msgs;
+  if(!last)throw new Error("пустой запрос");
+  var url=P_TEXT+"/"+encodeURIComponent(last.slice(-700))+"?model=openai&referrer=neurix-ai"+(sys?"&system="+encodeURIComponent(sys):"");
+  return fetch(url).then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return r.text();
+  }).then(function(t){
+    if(!t)throw new Error("сервис вернул пустой ответ");
+    onDelta(t);
+    return t;
+  });
 }
 function send(){
   if(SENDING)return;
@@ -727,12 +721,7 @@ function send(){
   inp.value="";autoGrow();
   addMsg("user",text||"(вложение)",{images:images,files:files});
   helloRefresh();
-  if(!hasKey()){
-    var off=offlineReply(text);
-    addMsg("assistant",off||"Сейчас я не могу дать настоящий ответ: **ИИ не подключён**. Открой «Настройки» (профиль слева внизу) → вставь API-ключ любого OpenAI-совместимого сервиса — и я заработаю по-настоящему.\n\nПритворяться нейросетью без ключа я не стану: это было бы обманом. А **Plugins** и **Studio** работают прямо сейчас — вкладки сверху.");
-    return;
-  }
-  /* real AI call with streaming */
+  /* настоящий ИИ: потоковый ответ от Pollinations */
   SENDING=true;
   var btn=$("btnSend");btn.classList.add("stop");btn.setAttribute("aria-label","Остановить");
   btn.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="#ECECEC"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
@@ -752,14 +741,10 @@ function send(){
   }).then(function(res){
     finish(res||acc);
   }).catch(function(e){
-    if(!started||!acc){
-      var em=String(e&&e.message||e);
-      if(/aborted/i.test(em)){finish(acc||"_Остановлено._")}
-      else{
-        holder.remove();
-        addMsg("assistant","**Запрос не прошёл.** Честная ошибка:\n\n```\n"+em+"\n```\nПроверь API-адрес, модель и ключ в настройках.");
-      }
-    }else finish(acc);
+    var em=String(e&&e.message||e);
+    if(/aborted/i.test(em)){finish(acc||"_Остановлено._");return}
+    holder.remove();
+    addMsg("assistant","**Не удалось связаться с нейросетью.** Честная ошибка:\n\n```\n"+em+"\n```\nПроверь интернет и попробуй ещё раз — бесплатный сервис Pollinations иногда занят. История сообщений при этом сохранена.");
   });
   function finish(res){
     SENDING=false;APICTL=null;
@@ -767,7 +752,7 @@ function send(){
     btn.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#ECECEC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
     holder.remove();
     if(res)addMsg("assistant",res);
-    else if(!acc)addMsg("assistant","Пустой ответ от API. Проверь модель в настройках.");
+    else addMsg("assistant","Пустой ответ от нейросети. Попробуй переспросить.");
   }
 }
 function autoGrow(){
@@ -777,104 +762,50 @@ function autoGrow(){
 }
 </script>
 <script>
-/* ================= studio: честный процедурный генератор (SVG) ================= */
-function seedFrom(str){
-  var h=1779033703^str.length;
-  for(var i=0;i<str.length;i++){
-    h=Math.imul(h^str.charCodeAt(i),3432918353);
-    h=(h<<13)|(h>>>19);
-  }
-  h=Math.imul(h^(h>>>16),2246822507);
-  h=Math.imul(h^(h>>>13),3266489909);
-  return (h^=h>>>16)>>>0;
-}
-function mulberry32(a){
-  return function(){
-    a|=0;a=(a+0x6D2B79F5)|0;
-    var t=Math.imul(a^(a>>>15),1|a);
-    t=(t+Math.imul(t^(t>>>7),61|t))^t;
-    return ((t^(t>>>14))>>>0)/4294967296;
-  };
-}
+/* ================= studio: генерация изображений нейросетью Pollinations (без ключей) ================= */
+var ST_STYLES={
+  cinematic:"cinematic still, dramatic light, high detail, photorealistic",
+  abstract:"abstract art, bold composition, high detail",
+  nature:"nature photography, ultra detailed, natural light",
+  fantasy:"fantasy art, epic scene, highly detailed digital painting"
+};
 var ST_LAST=null;
-function studioSVG(prompt,style){
-  var rnd=mulberry32(seedFrom(prompt+"|"+style));
-  var W=768,H=768,grey=["#0B0B0B","#141414","#1C1C1C","#242424","#2E2E2E","#3A3A3A","#4A4A4A","#5E5E5E","#7A7A7A","#9A9A9A","#C4C4C4","#ECECEC"];
-  var pick=function(){return grey[Math.floor(rnd()*grey.length)]};
-  var s='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+" "+H+'">';
-  s+='<rect width="'+W+'" height="'+H+'" fill="#0B0B0B"/>';
-  if(style==="grid"){
-    var cell=24+Math.floor(rnd()*40);
-    for(var x=0;x<=W;x+=cell)s+='<line x1="'+x+'" y1="0" x2="'+x+'" y2="'+H+'" stroke="'+pick()+'" stroke-width="1"/>';
-    for(var y=0;y<=H;y+=cell)s+='<line x1="0" y1="'+y+'" x2="'+W+'" y2="'+y+'" stroke="'+pick()+'" stroke-width="1"/>';
-    var nb=6+Math.floor(rnd()*10);
-    for(var b=0;b<nb;b++){
-      var bw=cell*(2+Math.floor(rnd()*8)),bh=cell*(2+Math.floor(rnd()*8));
-      s+='<rect x="'+Math.floor(rnd()*(W-bw))+'" y="'+Math.floor(rnd()*(H-bh))+'" width="'+bw+'" height="'+bh+'" fill="'+pick()+'" opacity="0.85"/>';
-    }
-  }else if(style==="orbits"){
-    var cx=W/2+(rnd()-0.5)*120,cy=H/2+(rnd()-0.5)*120,n=10+Math.floor(rnd()*14);
-    for(var o=0;o<n;o++){
-      var r=30+o*(14+rnd()*22);
-      s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+pick()+'" stroke-width="'+(1+rnd()*2.5)+'" opacity="'+(0.35+rnd()*0.6)+'"/>';
-    }
-    for(var p=0;p<n+6;p++){
-      var ang=rnd()*Math.PI*2,rr=30+rnd()*Math.max(cx,cy);
-      s+='<circle cx="'+(cx+rr*Math.cos(ang)).toFixed(1)+'" cy="'+(cy+rr*Math.sin(ang)).toFixed(1)+'" r="'+(2+rnd()*7).toFixed(1)+'" fill="'+pick()+'"/>';
-    }
-  }else if(style==="terrain"){
-    var layers=9+Math.floor(rnd()*7);
-    for(var li=0;li<layers;li++){
-      var base=H*0.25+li*((H*0.75)/layers),pts="0,"+H;
-      var amp=10+rnd()*60;
-      for(var px=0;px<=W;px+=24){
-        var py=base+Math.sin((px/layers+li)*1.7+rnd()*0.4)*amp+(rnd()-0.5)*amp*0.6;
-        pts+=" "+px+","+py.toFixed(1);
-      }
-      pts+=" "+W+","+H;
-      s+='<polygon points="'+pts+'" fill="'+pick()+'" opacity="'+(0.5+0.5*(li/layers)).toFixed(2)+'"/>';
-    }
-  }else{ /* waves */
-    var bands=12+Math.floor(rnd()*12);
-    for(var bi=0;bi<bands;bi++){
-      var by=bi*(H/bands),d="M0 "+by.toFixed(1);
-      for(var bx=0;bx<=W;bx+=32){
-        var wy=by+Math.sin(bx*(0.004+rnd()*0.004)+bi*0.8)*(10+rnd()*36);
-        d+=" Q "+(bx+16)+" "+wy.toFixed(1)+" "+(bx+32)+" "+wy.toFixed(1);
-      }
-      s+='<path d="'+d+'" fill="none" stroke="'+pick()+'" stroke-width="'+(1+rnd()*3).toFixed(1)+'" opacity="'+(0.3+rnd()*0.65).toFixed(2)+'"/>';
-    }
-  }
-  s+='</svg>';
-  return s;
+function studioUrl(prompt,style){
+  var p=prompt+", "+(ST_STYLES[style]||ST_STYLES.cinematic);
+  return "https://image.pollinations.ai/prompt/"+encodeURIComponent(p)+"?width=1024&height=1024&nologo=true&seed="+Math.floor(Math.random()*999999)+"&referrer=neurix-ai";
 }
 function studioRender(prompt){
+  if(!prompt){toast("Опиши, что нарисовать");return}
   var style=$("stStyle").value;
-  var svg=studioSVG(prompt||"neurix",style);
+  var url=studioUrl(prompt,style);
+  ST_LAST=url;
   var wrap=$("studioImgWrap");
   wrap.dataset.done="1";
   wrap.innerHTML="";
+  var status=document.createElement("div");
+  status.className="sub";
+  status.style.marginTop="8px";
+  status.textContent="Рисую «"+prompt+"»… нейросети нужно 10–30 секунд. Не закрывай вкладку.";
+  wrap.appendChild(status);
   var img=document.createElement("img");
   img.id="studioImg";
-  img.alt="Процедурная композиция";
-  img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+  img.alt="Сгенерированное изображение";
+  img.style.display="none";
+  img.onload=function(){
+    status.textContent="Готово: «"+prompt+"» — сгенерировано нейросетью Pollinations.";
+    $("stDl").disabled=false;
+  };
+  img.onerror=function(){
+    status.textContent="Не удалось загрузить изображение — проверь интернет и нажми «Сгенерировать» ещё раз (сервис бесплатный и иногда занят).";
+  };
+  img.src=url;
   wrap.appendChild(img);
-  var cap=document.createElement("div");
-  cap.className="sub";
-  cap.style.marginTop="8px";
-  cap.textContent="Сгенерировано локально из «"+(prompt||"без запроса")+"» — процедурная графика, не нейросеть.";
-  wrap.appendChild(cap);
-  ST_LAST=svg;
-  $("stDl").disabled=false;
-  return svg;
+  return url;
 }
-function studioDownload(){
+function studioOpen(){
   if(!ST_LAST)return;
-  var a=document.createElement("a");
-  a.href="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(ST_LAST);
-  a.download="neurix-studio.svg";
-  document.body.appendChild(a);a.click();a.remove();
-  toast("Файл сохраняется (SVG)");
+  window.open(ST_LAST,"_blank","noopener");
+  toast("Оригинал открывается в новой вкладке");
 }
 
 /* ================= plugins ================= */
@@ -934,15 +865,15 @@ function pluginRandom(){
 <script>
 /* ================= init ================= */
 function exportAll(){
-  dlFile("neurix-backup.json",JSON.stringify({exported:new Date().toISOString(),chats:S.chats,settings:{name:S.settings.name,apiBase:S.settings.apiBase,model:S.settings.model}},null,2),"application/json");
-  toast("Резервная копия скачивается (без ключа)");
+  dlFile("neurix-backup.json",JSON.stringify({exported:new Date().toISOString(),chats:S.chats,profile:{name:S.settings.name}},null,2),"application/json");
+  toast("Резервная копия скачивается");
 }
 function wipeAll(){
   if(!confirm("Удалить всю историю и настройки? Действие необратимо."))return;
   localStorage.removeItem("nx_chats");
   localStorage.removeItem("nx_active");
   localStorage.removeItem("nx_settings");
-  S.chats=[];S.active=null;S.settings={name:"",apiBase:"https://api.openai.com/v1",model:"gpt-4o-mini",key:""};
+  S.chats=[];S.active=null;S.settings={name:""};
   renderProfile();renderList();openActive();closeModal();
   toast("Всё стёрто");
 }
@@ -983,7 +914,11 @@ function koInit(){
   });
 
   /* modal */
-  $("btnSaveSet").addEventListener("click",saveModal);
+  $("btnSaveSet").addEventListener("click",function(){
+    S.settings.name=$("setName").value.trim();
+    saveSettings();renderProfile();closeModal();
+    toast("Сохранено");
+  });
   $("btnCloseSet").addEventListener("click",closeModal);
   $("modalWrap").addEventListener("click",function(e){if(e.target===this)closeModal()});
   $("btnExportAll").addEventListener("click",exportAll);
@@ -996,8 +931,9 @@ function koInit(){
     studioRender(p);
   });
   $("stPrompt").addEventListener("keydown",function(e){if(e.key==="Enter")$("stGen").click()});
-  $("stDl").addEventListener("click",studioDownload);
-  $("stStyle").addEventListener("change",function(){studioRender($("stPrompt").value.trim())});
+  $("stDl").addEventListener("click",studioOpen);
+  $("stStyle").addEventListener("change",function(){var p=$("stPrompt").value.trim();if(p)studioRender(p)});
+
   /* plugins */
   $("plCvGo").addEventListener("click",pluginConvert);
   $("plPwGo").addEventListener("click",pluginPassword);
@@ -1013,7 +949,7 @@ function koInit(){
   autoGrow();
 }
 window.NEURIX={
-  v:"1.0",
+  v:"2.0",
   state:S,
   ready:function(){return !!window.NEURIX},
   newChat:newChat,
@@ -1023,10 +959,9 @@ window.NEURIX={
   runJs:runJs,
   setMode:setMode,
   genPassword:genPassword,
-  studioSVG:studioSVG,
-  seedFrom:seedFrom,
-  offlineReply:offlineReply,
-  hasKey:hasKey
+  studioUrl:studioUrl,
+  buildApiMessages:buildApiMessages,
+  apiStream:apiStream
 };
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",koInit);
 else koInit();
