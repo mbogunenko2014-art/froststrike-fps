@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://text.pollinations.ai">
+<link rel="preconnect" href="https://image.pollinations.ai">
+<title>NEURIX AI — чат с нейросетью без ключей</title>
+<style>
+:root{
+  --bg:#0B0B0B; --pan:#171717; --pan2:#1F1F1F; --line:#262626; --line2:#303030;
+  --tx:#ECECEC; --dim:#9A9A9A; --dim2:#6B6B6B; --r:10px; --rs:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--tx);font:15px/1.55 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,textarea,select{font:inherit;color:var(--tx);background:var(--pan2);border:1px solid var(--line);border-radius:var(--rs);padding:8px 10px;outline:none}
+input:focus,textarea:focus{border-color:var(--line2)}
+::placeholder{color:var(--dim2)}
+a{color:var(--tx)}
+
+#app{display:flex;height:100dvh;overflow:hidden}
+
+/* ---------- sidebar ---------- */
+#side{width:280px;flex:none;background:var(--pan);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#sideHead{padding:14px 14px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+#logo{display:flex;align-items:center;gap:9px}
+#logo svg{display:block}
+#logo .nm{font-weight:700;letter-spacing:2.5px;font-size:14px}
+#modelWrap{position:relative;margin-left:auto}
+#modelWrapTop{position:relative;margin-left:auto;flex:none}
+#modelBtn,#modelBtnTop{display:flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:99px;color:var(--dim);font-size:12px;white-space:nowrap}
+#modelBtn:hover,#modelBtnTop:hover{color:var(--tx);border-color:var(--line2)}
+#modelBtn b,#modelBtnTop b{color:var(--tx);font-weight:600}
+#modelMenu,#modelMenuTop{position:fixed;background:var(--pan);border:1px solid var(--line2);border-radius:14px;padding:6px;display:none;z-index:70;box-shadow:0 16px 48px #000d;max-height:min(420px,70vh);overflow-y:auto}
+#modelMenu.on,#modelMenuTop.on{display:block}
+.mmi{display:flex;gap:10px;width:100%;padding:10px;border-radius:8px;text-align:left;align-items:flex-start}
+.mmi:hover,.mmi.on{background:var(--pan2)}
+.mic{flex:none;width:26px;height:26px;border:1px solid var(--line);border-radius:7px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.mtx{min-width:0}
+.mtx b{display:block;font-size:13.5px;font-weight:600}
+.mtx span{display:block;font-size:12px;color:var(--dim2);line-height:1.35}
+.mmx{margin-left:auto;flex:none;color:var(--tx);display:flex;align-items:center;margin-top:2px}
+#btnBurger{display:none;padding:6px;border-radius:var(--rs)}
+#btnBurger:hover{background:var(--pan2)}
+#btnNew{margin:12px 12px 8px;display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 24px);padding:10px;background:var(--pan2);border:1px solid var(--line2);border-radius:var(--r);font-weight:600}
+#btnNew:hover{background:#262626}
+#searchWrap{padding:0 12px 8px}
+#inpSearch{width:100%}
+#chatList{flex:1;overflow-y:auto;padding:4px 8px 8px;min-height:0}
+.ci{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:var(--rs);cursor:pointer;border:1px solid transparent;margin-bottom:2px}
+.ci:hover{background:var(--pan2)}
+.ci.on{background:var(--pan2);border-color:var(--line)}
+.ci .t{flex:1;min-width:0}
+.ci .t b{display:block;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci .t span{display:block;font-size:12px;color:var(--dim2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci .del{flex:none;color:var(--dim2);padding:4px 6px;border-radius:6px;font-size:13px}
+.ci .del:hover{color:var(--tx);background:#2A2A2A}
+#emptyHist{padding:18px 14px;color:var(--dim2);font-size:13px;text-align:center}
+#sideFoot{border-top:1px solid var(--line);padding:10px 12px}
+#profBtn{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border-radius:var(--rs)}
+#profBtn:hover{background:var(--pan2)}
+.pav{width:30px;height:30px;flex:none;border-radius:50%;background:var(--pan2);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:var(--dim)}
+#profBtn .n{flex:1;min-width:0;text-align:left}
+#profBtn .n b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#profBtn .n span{font-size:12px;color:var(--dim2)}
+
+/* ---------- main ---------- */
+#main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+#top{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--bg);overflow-x:auto;scrollbar-width:none}
+#top::-webkit-scrollbar{display:none}
+.tab{flex:none;padding:7px 13px;border-radius:99px;color:var(--dim);border:1px solid transparent;font-size:14px}
+.tab:hover{color:var(--tx);background:var(--pan)}
+.tab.on{color:var(--tx);background:var(--pan);border-color:var(--line)}
+#modeNote{padding:6px 16px;color:var(--dim2);font-size:12.5px;border-bottom:1px solid var(--line);background:#101010;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- chat ---------- */
+#chatScroll{flex:1;overflow-y:auto;min-height:0}
+#msgs{max-width:820px;margin:0 auto;padding:20px 16px 12px}
+#hello{text-align:center;padding:9vh 18px 30px}
+#hello svg{margin-bottom:16px}
+#hello h1{font-size:22px;font-weight:700;margin-bottom:8px}
+#hello p{color:var(--dim);max-width:460px;margin:0 auto 18px;font-size:14.5px}
+#hello .hint{color:var(--dim2);font-size:13px}
+.msg{margin-bottom:18px;display:flex;gap:12px}
+.msg .mr{flex:none;width:30px;height:30px;border-radius:6px;background:var(--pan);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--dim);margin-top:2px}
+.msg.user .mr{background:var(--pan2);color:var(--tx)}
+.msg .mb{flex:1;min-width:0}
+.msg .who{font-size:12px;color:var(--dim2);margin-bottom:4px}
+.msg .md{white-space:normal}
+.msg.user .md{color:var(--tx)}
+.typing{display:inline-flex;gap:4px;padding:4px 0}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--dim2);animation:bl 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}
+.typing i:nth-child(3){animation-delay:.4s}
+@keyframes bl{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.thumbs img{width:110px;height:110px;object-fit:cover;border-radius:var(--rs);border:1px solid var(--line)}
+.fchip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;background:var(--pan2);border:1px solid var(--line);border-radius:99px;font-size:13px;color:var(--dim);margin:4px 6px 0 0}
+
+/* markdown */
+.md{word-wrap:break-word}
+.md p{margin:0 0 10px}
+.md p:last-child{margin-bottom:0}
+.md h1,.md h2,.md h3{margin:14px 0 8px;line-height:1.3}
+.md h1{font-size:19px}.md h2{font-size:17px}.md h3{font-size:15px}
+.md ul,.md ol{margin:0 0 10px 22px}
+.md li{margin-bottom:3px}
+.md code{background:var(--pan2);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font:13px/1.5 ui-monospace,Consolas,monospace}
+.md .cb{background:#101010;border:1px solid var(--line);border-radius:var(--r);margin:10px 0;overflow:hidden}
+.md .cbh{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;border-bottom:1px solid var(--line);color:var(--dim2);font-size:12px}
+.md .cbh button{color:var(--dim);font-size:12px;padding:2px 8px;border-radius:6px}
+.md .cbh button:hover{color:var(--tx);background:var(--pan2)}
+.md .cb pre{padding:12px;overflow-x:auto;font:13.5px/1.55 ui-monospace,Consolas,monospace;color:var(--tx)}
+.md .cb pre code{background:none;border:none;padding:0}
+.md blockquote{border-left:3px solid var(--line2);padding:2px 0 2px 12px;color:var(--dim);margin:8px 0}
+.md hr{border:none;border-top:1px solid var(--line);margin:12px 0}
+.md table{border-collapse:collapse;margin:10px 0;font-size:14px}
+.md th,.md td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+.md th{background:var(--pan)}
+.runout{background:#101010;border:1px solid var(--line);border-radius:var(--rs);padding:10px 12px;margin:8px 0;font:13px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;color:var(--dim)}
+.runerr{color:#C97070}
+
+/* ---------- composer ---------- */
+#composer{border-top:1px solid var(--line);background:var(--bg);padding:12px 16px 14px}
+#compBox{max-width:820px;margin:0 auto}
+#attachRow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+#attachRow:empty{display:none}
+.aprev{position:relative;width:64px;height:64px;border-radius:var(--rs);border:1px solid var(--line);overflow:hidden}
+.aprev img{width:100%;height:100%;object-fit:cover}
+.aprev .rm{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:#000a;color:#fff;font-size:11px;line-height:18px;text-align:center}
+.aprev.file{display:flex;align-items:center;justify-content:center;flex-direction:column;color:var(--dim);font-size:10px;padding:4px;text-align:center;word-break:break-all}
+#inputWrap{display:flex;align-items:flex-end;gap:8px;background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 6px}
+#btnAttach{flex:none;width:38px;height:38px;border-radius:var(--rs);color:var(--dim);display:flex;align-items:center;justify-content:center}
+#btnAttach:hover{color:var(--tx);background:var(--pan2)}
+#inp{flex:1;background:none;border:none;resize:none;max-height:180px;min-height:24px;padding:8px 4px;line-height:1.5}
+#btnSend{flex:none;width:38px;height:38px;border-radius:var(--rs);background:var(--pan2);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center}
+#btnSend:hover{background:#262626}
+#btnSend:disabled{opacity:.4;cursor:default}
+#btnSend.stop{border-color:var(--line2)}
+#compHint{max-width:820px;margin:6px auto 0;color:var(--dim2);font-size:11.5px;text-align:center}
+
+/* ---------- studio / plugins ---------- */
+.panel{max-width:820px;margin:0 auto;padding:20px 16px}
+.panel h2{font-size:18px;margin-bottom:4px}
+.panel .sub{color:var(--dim);font-size:13.5px;margin-bottom:16px}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.card h3{font-size:15px;margin-bottom:10px}
+.card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.card .row>*{flex:1;min-width:120px}
+.btn{background:var(--pan2);border:1px solid var(--line2);border-radius:var(--rs);padding:9px 14px;font-weight:600}
+.btn:hover{background:#262626}
+.btn.sm{padding:6px 10px;font-weight:400;font-size:13px}
+.out{margin-top:12px;color:var(--dim);font-size:14px;white-space:pre-wrap}
+#studioImgWrap{margin-top:14px}
+#studioImgWrap img{max-width:100%;border:1px solid var(--line);border-radius:var(--r);display:block}
+.stat{display:inline-block;background:var(--pan2);border:1px solid var(--line);border-radius:var(--rs);padding:8px 14px;margin:4px 6px 0 0;font-size:14px}
+.stat b{display:block;font-size:18px}
+.stat span{color:var(--dim2);font-size:12px}
+.pgrid{display:grid;grid-template-columns:1fr;gap:14px}
+
+/* ---------- modal ---------- */
+#modalWrap{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#modalWrap.on{display:flex}
+#modal{width:100%;max-width:480px;background:var(--pan);border:1px solid var(--line2);border-radius:14px;padding:20px;max-height:90dvh;overflow-y:auto}
+#modal h2{font-size:17px;margin-bottom:14px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;color:var(--dim);margin-bottom:5px}
+.field input,.field select{width:100%}
+.field .note{font-size:12px;color:var(--dim2);margin-top:4px}
+#modal .actions{display:flex;gap:8px;margin-top:16px}
+#modal .actions .btn{flex:1}
+.danger{color:#C97070}
+
+#overlay{position:fixed;inset:0;background:#000a;z-index:40;display:none}
+#overlay.on{display:block}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--pan2);border:1px solid var(--line2);color:var(--tx);padding:9px 16px;border-radius:99px;font-size:13.5px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+
+/* ---------- mobile optimization ---------- */
+button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+@media (max-width:820px){
+  #side{position:fixed;left:0;top:0;bottom:0;z-index:45;transform:translateX(-100%);transition:transform .22s ease;box-shadow:8px 0 24px #000c;width:min(84vw,300px)}
+  #side.open{transform:none}
+  #btnBurger{display:flex}
+  #msgs{padding:14px 12px 8px}
+  #composer{padding:10px 12px max(12px,env(safe-area-inset-bottom))}
+  #hello{padding-top:5vh}
+  .thumbs img{width:88px;height:88px}
+  /* iOS: no zoom on input focus */
+  input,textarea,select{font-size:16px}
+  /* comfortable touch targets (>=40px) */
+  #inp{font-size:16px;padding:10px 4px}
+  #btnAttach,#btnSend{width:42px;height:42px}
+  .tab{padding:10px 14px}
+  #top{padding:8px 10px;gap:5px}
+  #btnBurger{padding:10px}
+  #modelBtn,#modelBtnTop{padding:7px 11px;font-size:12.5px;min-height:36px}
+  .mmi{padding:12px 10px}
+  .mic{width:32px;height:32px}
+  .mtx b{font-size:14.5px}
+  .mtx span{font-size:12.5px}
+  .ci{padding:12px 10px}
+  .ci .del{padding:9px 11px}
+  #searchWrap{padding:0 12px 10px}
+  #inpSearch{padding:10px 12px}
+  #btnNew{padding:12px}
+  #modeNote{padding:8px 14px}
+  #inputWrap{border-radius:16px;padding:8px}
+  #compHint{font-size:11px;padding:0 6px}
+  .panel{padding:16px 12px}
+  .aprev .rm{width:24px;height:24px;line-height:24px;font-size:13px}
+  .msg{gap:9px;margin-bottom:16px}
+  .msg .mr{width:28px;height:28px}
+  .btn{min-height:40px}
+  .md pre{font-size:13px}
+  #hello h1{font-size:21px}
+}
+@media (max-width:380px){
+  #logo .nm{font-size:12.5px;letter-spacing:1.5px}
+  #modelBtn,#modelBtnTop{padding:7px 8px;gap:4px}
+  #modelBtn b,#modelBtnTop b{display:none}
+  .thumbs img{width:72px;height:72px}
+  #top{gap:4px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div id="sideHead">
+      <button id="btnBurger" aria-label="Меню">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ECECEC" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div id="logo">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-label="NEURIX">
+          <rect x="1.5" y="1.5" width="23" height="23" rx="6.5" fill="none" stroke="#ECECEC" stroke-width="1.6"/>
+          <path d="M8.5 18V8l9 10V8" fill="none" stroke="#ECECEC" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="nm">NEURIX</span>
+      </div>
+      <div id="modelWrap">
+        <button id="modelBtn" aria-haspopup="menu" aria-label="Выбор модели"></button>
+        <div id="modelMenu" role="menu"></div>
+      </div>
+    </div>
+    <button id="btnNew">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Новый чат
+    </button>
+    <div id="searchWrap"><input id="inpSearch" type="search" placeholder="Поиск по истории" autocomplete="off"></div>
+    <div id="chatList"></div>
+    <div id="sideFoot">
+      <button id="profBtn">
+        <span class="pav" id="pav">?</span>
+        <span class="n"><b id="profName">Профиль</b><span>Настройки и API</span></span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B6B6B" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h.1a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <div id="main">
+    <div id="top">
+      <button class="tab on" data-m="chat">Chat</button>
+      <button class="tab" data-m="code">Code</button>
+      <button class="tab" data-m="vision">Vision</button>
+      <button class="tab" data-m="studio">Studio</button>
+      <button class="tab" data-m="plugins">Plugins</button>
+      <div id="modelWrapTop">
+        <button id="modelBtnTop" aria-haspopup="menu" aria-label="Выбор модели"></button>
+        <div id="modelMenuTop" role="menu"></div>
+      </div>
+    </div>
+    <div id="modeNote">Общение с ИИ</div>
+
+    <div id="chatScroll">
+      <div id="hello">
+        <svg width="44" height="44" viewBox="0 0 26 26"><rect x="1.5" y="1.5" width="23" height="23" rx="6.5" fill="none" stroke="#ECECEC" stroke-width="1.4"/><path d="M8.5 18V8l9 10V8" fill="none" stroke="#ECECEC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h1>NEURIX</h1>
+        <p id="helloSub">Минималистичный чат с настоящей нейросетью — бесплатно и без ключей. Мозг — Pollinations, как у первой NEXUS AI. Нужен интернет.</p>
+        <div class="hint">Всё локально: история — только в твоём браузере</div>
+      </div>
+      <div id="msgs"></div>
+    </div>
+
+    <div id="viewStudio" style="display:none;overflow-y:auto;flex:1;min-height:0">
+      <div class="panel">
+        <h2>NEURIX Studio</h2>
+        <div class="sub">Генерация изображений нейросетью <b>Pollinations</b> — бесплатно и без ключей. Нужен интернет; одна картинка — около 10–30 секунд.</div>
+        <div class="card">
+          <h3>Что нарисовать</h3>
+          <input id="stPrompt" type="text" placeholder="Например: тихий северный шум" style="width:100%">
+          <div class="row">
+            <select id="stStyle">
+              <option value="cinematic">Кино</option>
+              <option value="abstract">Абстракция</option>
+              <option value="nature">Природа</option>
+              <option value="fantasy">Фэнтези</option>
+            </select>
+            <button class="btn" id="stGen">Сгенерировать</button>
+            <button class="btn" id="stDl" disabled>Открыть оригинал</button>
+          </div>
+          <div id="studioImgWrap"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="viewPlugins" style="display:none;overflow-y:auto;flex:1;min-height:0">
+      <div class="panel">
+        <h2>NEURIX Plugins</h2>
+        <div class="sub">Пять рабочих инструментов. Всё считается локально, без интернета.</div>
+        <div class="pgrid">
+          <div class="card">
+            <h3>Конвертер единиц</h3>
+            <div class="row">
+              <input id="plCvVal" type="text" placeholder="Значение" value="5">
+              <select id="plCvFrom"><option>км</option><option>кг</option><option>°C</option></select>
+              <select id="plCvTo"><option>миля</option><option>фунт</option><option>°F</option></select>
+            </div>
+            <div class="row"><button class="btn" id="plCvGo">Перевести</button></div>
+            <div class="out" id="plCvOut"></div>
+          </div>
+          <div class="card">
+            <h3>Генератор паролей</h3>
+            <div class="row">
+              <input id="plPwLen" type="number" min="8" max="64" value="16">
+              <button class="btn" id="plPwGo">Создать</button>
+            </div>
+            <div class="out" id="plPwOut"></div>
+          </div>
+          <div class="card">
+            <h3>Счётчик текста</h3>
+            <textarea id="plTxIn" rows="3" placeholder="Вставь текст…" style="width:100%"></textarea>
+            <div class="row"><button class="btn" id="plTxGo">Посчитать</button></div>
+            <div class="out" id="plTxOut"></div>
+          </div>
+          <div class="card">
+            <h3>JSON-форматирование</h3>
+            <textarea id="plJsIn" rows="3" placeholder='{"a":1}' style="width:100%"></textarea>
+            <div class="row"><button class="btn" id="plJsGo">Форматировать</button></div>
+            <div class="out" id="plJsOut"></div>
+          </div>
+          <div class="card">
+            <h3>Случайное число</h3>
+            <div class="row">
+              <input id="plRnMin" type="number" value="1" placeholder="от">
+              <input id="plRnMax" type="number" value="100" placeholder="до">
+              <button class="btn" id="plRnGo">Бросить</button>
+            </div>
+            <div class="out" id="plRnOut"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="composer">
+      <div id="compBox">
+        <div id="attachRow"></div>
+        <div id="inputWrap">
+          <button id="btnAttach" aria-label="Прикрепить">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.05 12.3 20.1a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg>
+          </button>
+          <textarea id="inp" rows="1" placeholder="Сообщение…"></textarea>
+          <button id="btnSend" aria-label="Отправить">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#ECECEC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
+        </div>
+        <div id="compHint">Enter — отправить, Shift+Enter — новая строка. Ответы генерирует нейросеть Pollinations — нужен интернет. История — только в этом браузере.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileInp" multiple accept="image/*" style="display:none">
+
+<div id="overlay"></div>
+
+<div id="modalWrap">
+  <div id="modal">
+    <h2>Настройки</h2>
+    <div class="field">
+      <label>Твоё имя</label>
+      <input id="setName" type="text" placeholder="Как к тебе обращаться">
+    </div>
+    <div class="field">
+      <label>Нейросеть</label>
+      <div class="note" style="margin-top:0">Pollinations — бесплатная нейросеть, подключена автоматически. Ключи не нужны. Нужен интернет.</div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnSaveSet">Сохранить</button>
+      <button class="btn" id="btnCloseSet">Закрыть</button>
+    </div>
+    <div class="actions">
+      <button class="btn sm" id="btnExportAll">Скачать резервную копию (.json)</button>
+      <button class="btn sm danger" id="btnWipe">Стереть всё</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script>
+/* ================= NEURIX core ================= */
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function toast(t){var el=$("toast");el.textContent=t;el.classList.add("on");clearTimeout(toast._t);toast._t=setTimeout(function(){el.classList.remove("on")},2200)}
+function fmtSize(n){return n<1024?n+" Б":n<1048576?(n/1024).toFixed(1)+" КБ":(n/1048576).toFixed(1)+" МБ"}
+function nowStr(){var d=new Date();return d.toLocaleDateString("ru-RU",{day:"numeric",month:"short"})+" "+d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}
+
+var DB={
+  get:function(k,def){try{var v=localStorage.getItem(k);return v===null?def:JSON.parse(v)}catch(e){return def}},
+  set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+
+var MODES={
+  chat:{name:"Chat",note:"Общение с нейросетью — нужен интернет",sys:"Ты NEURIX — полезный ИИ-ассистент. Отвечай чётко, структурно и по делу. Используй Markdown."},
+  code:{name:"Code",note:"Программирование: JS-код можно запустить кнопкой «Запустить» у блока",sys:"Ты NEURIX Code — опытный инженер-программист. Давай рабочий код в блоках с указанием языка, кратко объясняй решения."},
+  vision:{name:"Vision",note:"Анализ изображений: прикрепи картинку скрепкой — уйдёт в модель вместе с вопросом",sys:"Ты NEURIX Vision — внимательно анализируешь изображения и отвечаешь детально."},
+  studio:{name:"Studio",note:"Генерация изображений нейросетью Pollinations — без ключей, нужен интернет",sys:""},
+  plugins:{name:"Plugins",note:"Пять локальных инструментов: конвертер, пароли, счётчик текста, JSON, случайные числа",sys:""}
+};
+var CHAT_MODES=["chat","code","vision"];
+
+/* Три реальные модели нейросети Pollinations (API без ключей) */
+var AIMODELS={
+  flash:{name:"NEURIX Flash",short:"Flash",desc:"Быстрая: повседневные вопросы, переводы, короткие ответы",pmodel:"openai-fast",sys:"Отвечай кратко и быстро."},
+  core:{name:"NEURIX Core",short:"Core",desc:"Универсальная: общение, код, анализ. По умолчанию",pmodel:"openai",sys:""},
+  ultra:{name:"NEURIX Ultra",short:"Ultra",desc:"Продвинутая: глубокие рассуждения, многоэтапные задачи",pmodel:"openai-reasoning",sys:"Рассуждай глубоко и структурированно, давай подробные развёрнутые ответы."}
+};
+function iconFor(id){
+  if(id==="flash")return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ECECEC" stroke-width="2" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>';
+  if(id==="ultra")return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ECECEC" stroke-width="2" stroke-linejoin="round"><path d="M12 2 22 8l-10 6L2 8l10-6z"/><path d="m2 14 10 6 10-6"/></svg>';
+  return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ECECEC" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="3"/></svg>';
+}
+function aiModelId(){return (AIMODELS[S.model]||AIMODELS.core).pmodel}
+function setAIModel(id){
+  if(!AIMODELS[id])return;
+  S.model=id;DB.set("nx_model",id);
+  renderModelBtn();renderModelMenu();
+  toast("Модель: "+AIMODELS[id].name);
+}
+function renderModelBtn(){
+  var M=AIMODELS[S.model]||AIMODELS.core;
+  var html=iconFor(S.model)+"<b>"+M.short+"</b>"+
+    '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#6B6B6B" stroke-width="2.5" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>';
+  $("modelBtn").innerHTML=html;
+  var tb=$("modelBtnTop");if(tb)tb.innerHTML=html;
+}
+function closeModelMenus(){
+  $("modelMenu").classList.remove("on");
+  var t2=$("modelMenuTop");if(t2)t2.classList.remove("on");
+}
+function openModelMenu(menu,btn){
+  closeModelMenus();
+  renderModelMenu();
+  var vw=window.innerWidth||document.documentElement.clientWidth;
+  var w=Math.min(300,vw-16);
+  menu.style.width=w+"px";
+  var r=btn.getBoundingClientRect();
+  var top=r.bottom+6;
+  var mh=menu.offsetHeight||0;
+  if(top+Math.min(mh||200,300)>(window.innerHeight||800))top=Math.max(8,r.top-6-(mh||200));
+  menu.style.top=top+"px";
+  var left=Math.min(Math.max(8,r.right-w),vw-w-8);
+  menu.style.left=left+"px";
+  menu.classList.add("on");
+}
+function renderModelMenu(){
+  var boxes=["modelMenu","modelMenuTop"];
+  for(var bi=0;bi<boxes.length;bi++){
+    var box=$(boxes[bi]);if(!box)continue;
+    box.innerHTML="";
+    Object.keys(AIMODELS).forEach(function(id){
+      var M=AIMODELS[id];
+      var it=document.createElement("button");
+      it.className="mmi"+(id===S.model?" on":"");
+      it.setAttribute("role","menuitem");
+      it.innerHTML='<span class="mic">'+iconFor(id)+'</span><span class="mtx"><b>'+M.name+'</b><span>'+M.desc+'</span></span>'+(id===S.model?'<span class="mmx"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ECECEC" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>':'');
+      it.addEventListener("click",function(e){e.stopPropagation();setAIModel(id);closeModelMenus()});
+      box.appendChild(it);
+    });
+  }
+}
+
+var S={
+  chats:DB.get("nx_chats",[]),
+  active:DB.get("nx_active",null),
+  mode:"chat",
+  model:DB.get("nx_model","core"),
+  settings:DB.get("nx_settings",{name:""})
+};
+function saveChats(){DB.set("nx_chats",S.chats);DB.set("nx_active",S.active)}
+function saveSettings(){DB.set("nx_settings",S.settings)}
+
+function activeChat(){
+  for(var i=0;i<S.chats.length;i++)if(S.chats[i].id===S.active)return S.chats[i];
+  return null;
+}
+function newChat(silent){
+  var c={id:uid(),title:"Новый чат",mode:S.mode,ts:Date.now(),messages:[]};
+  S.chats.unshift(c);S.active=c.id;saveChats();renderList();openActive();
+  if(!silent)closeSide();
+  return c;
+}
+function openChat(id){
+  S.active=id;saveChats();renderList();openActive();closeSide();
+}
+function delChat(id,ev){
+  if(ev)ev.stopPropagation();
+  S.chats=S.chats.filter(function(c){return c.id!==id});
+  if(S.active===id)S.active=S.chats.length?S.chats[0].id:null;
+  saveChats();renderList();openActive();
+  toast("Чат удалён");
+}
+function openActive(){
+  var c=activeChat(),isChat=CHAT_MODES.indexOf(S.mode)>=0;
+  $("hello").style.display=(isChat&&(!c||c.messages.length===0))?"":"none";
+  var m=$("msgs");m.innerHTML="";
+  if(c&&isChat){
+    for(var i=0;i<c.messages.length;i++)renderMsg(c.messages[i],c);
+  }
+}
+function autoTitle(c){
+  if(c.title!=="Новый чат")return;
+  for(var i=0;i<c.messages.length;i++){
+    if(c.messages[i].role==="user"){
+      var t=(c.messages[i].text||"").replace(/\s+/g," ").trim();
+      if(t){c.title=t.slice(0,40)+(t.length>40?"…":"");}
+      return;
+    }
+  }
+}
+function renderList(){
+  var q=($("inpSearch").value||"").toLowerCase().trim();
+  var box=$("chatList");box.innerHTML="";
+  var items=S.chats;
+  if(q){
+    items=S.chats.filter(function(c){
+      if(c.title.toLowerCase().indexOf(q)>=0)return true;
+      for(var i=0;i<c.messages.length;i++){
+        if((c.messages[i].text||"").toLowerCase().indexOf(q)>=0)return true;
+      }
+      return false;
+    });
+  }
+  if(!items.length){
+    var d=document.createElement("div");d.id="emptyHist";
+    d.textContent=q?"Ничего не найдено":"Пока пусто — начни новый чат";
+    box.appendChild(d);return;
+  }
+  items.forEach(function(c){
+    var el=document.createElement("div");
+    el.className="ci"+(c.id===S.active?" on":"");
+    var last="";
+    for(var i=c.messages.length-1;i>=0;i--){if(c.messages[i].role==="user"){last=c.messages[i].text||"";break}}
+    last=last.replace(/\s+/g," ").slice(0,50);
+    var t=document.createElement("div");t.className="t";
+    var b=document.createElement("b");b.textContent=c.title;
+    var sp=document.createElement("span");sp.textContent=last||MODES[c.mode]?((MODES[c.mode]?MODES[c.mode].name:"")+(last?" · "+last:"")):"пусто";
+    t.appendChild(b);t.appendChild(sp);
+    var del=document.createElement("button");del.className="del";del.textContent="✕";del.title="Удалить чат";
+    el.appendChild(t);el.appendChild(del);
+    el.addEventListener("click",function(){openChat(c.id)});
+    del.addEventListener("click",function(e){delChat(c.id,e)});
+    box.appendChild(el);
+  });
+}
+function setMode(m){
+  S.mode=m;
+  var tabs=document.querySelectorAll("#top .tab");
+  for(var i=0;i<tabs.length;i++)tabs[i].classList.toggle("on",tabs[i].dataset.m===m);
+  var isChat=CHAT_MODES.indexOf(m)>=0;
+  $("chatScroll").style.display=isChat?"":"none";
+  $("composer").style.display=isChat?"":"none";
+  $("viewStudio").style.display=m==="studio"?"":"none";
+  $("viewPlugins").style.display=m==="plugins"?"":"none";
+  $("modeNote").textContent=MODES[m].note;
+  $("inp").placeholder=m==="code"?"Опиши задачу или вставь код…":m==="vision"?"Вопрос про изображение…":"Сообщение…";
+  openActive();
+}
+function renderProfile(){
+  var n=(S.settings.name||"").trim();
+  $("profName").textContent=n||"Профиль";
+  $("pav").textContent=n?(n[0].toUpperCase()):"?";
+}
+function openModal(){
+  $("setName").value=S.settings.name||"";
+  $("modalWrap").classList.add("on");
+}
+function closeModal(){$("modalWrap").classList.remove("on")}
+function openSide(){$("side").classList.add("open");$("overlay").classList.add("on")}
+function closeSide(){$("side").classList.remove("open");$("overlay").classList.remove("on")}
+function dlFile(name,content,mime){
+  var a=document.createElement("a");
+  a.href="data:"+(mime||"application/octet-stream")+";charset=utf-8,"+encodeURIComponent(content);
+  a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+</script>
+<script>
+/* ================= markdown + chat ================= */
+function mdInline(s){
+  s=esc(s);
+  s=s.replace(/`([^`\n]+)`/g,"<code>$1</code>");
+  s=s.replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>");
+  s=s.replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<i>$2</i>");
+  s=s.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  return s;
+}
+function renderMarkdown(src){
+  var lines=String(src).split("\n"),out=[],i=0,inUl=false,inOl=false,cb=null;
+  function closeLists(){if(inUl){out.push("</ul>");inUl=false}if(inOl){out.push("</ol>");inOl=false}}
+  while(i<lines.length){
+    var l=lines[i];
+    var fence=l.match(/^```(\w*)\s*$/);
+    if(fence){
+      closeLists();
+      var lang=fence[1]||"text",code=[];
+      i++;
+      while(i<lines.length&&!/^```\s*$/.test(lines[i])){code.push(lines[i]);i++}
+      i++;
+      var html='<div class="cb"><div class="cbh"><span>'+esc(lang)+'</span><span>'+
+        (lang==="js"||lang==="javascript"?'<button class="runBtn">▶ Запустить</button> ':'')+
+        '<button class="copyBtn">Копировать</button></span></div><pre><code>'+esc(code.join("\n"))+"</code></pre></div>";
+      out.push(html);continue;
+    }
+    var h=l.match(/^(#{1,3})\s+(.*)/);
+    if(h){closeLists();out.push("<h"+h[1].length+">"+mdInline(h[2])+"</h"+h[1].length+">");i++;continue}
+    if(/^\s*(---+|\*\*\*+)\s*$/.test(l)){closeLists();out.push("<hr>");i++;continue}
+    var ul=l.match(/^\s*[-*]\s+(.*)/);
+    if(ul){if(inOl){out.push("</ol>");inOl=false}if(!inUl){out.push("<ul>");inUl=true}out.push("<li>"+mdInline(ul[1])+"</li>");i++;continue}
+    var ol=l.match(/^\s*\d+[.)]\s+(.*)/);
+    if(ol){if(inUl){out.push("</ul>");inUl=false}if(!inOl){out.push("<ol>");inOl=true}out.push("<li>"+mdInline(ol[1])+"</li>");i++;continue}
+    if(/^\s*>\s?/.test(l)){closeLists();out.push("<blockquote>"+mdInline(l.replace(/^\s*>\s?/,""))+"</blockquote>");i++;continue}
+    if(l.trim()===""){closeLists();i++;continue}
+    closeLists();
+    var buf=[mdInline(l)];i++;
+    while(i<lines.length&&lines[i].trim()!==""&&!/^(#{1,3}\s|```|\s*[-*]\s|\s*\d+[.)]\s|\s*>\s?)/.test(lines[i])){buf.push(mdInline(lines[i]));i++}
+    out.push("<p>"+buf.join("<br>")+"</p>");
+  }
+  closeLists();
+  return out.join("");
+}
+function bindCodeBlocks(box){
+  var cps=box.querySelectorAll(".copyBtn");
+  for(var i=0;i<cps.length;i++)cps[i].addEventListener("click",function(){
+    var pre=this.closest(".cb").querySelector("pre");
+    var txt=pre.textContent;
+    var self=this;
+    function done(){self.textContent="Скопировано";setTimeout(function(){self.textContent="Копировать"},1200)}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){done()})}
+    else{done();toast("Копирование недоступно в этом браузере")}
+  });
+  var runs=box.querySelectorAll(".runBtn");
+  for(var j=0;j<runs.length;j++)runs[j].addEventListener("click",function(){
+    var pre=this.closest(".cb").querySelector("pre");
+    runJs(pre.textContent,this.closest(".cb"));
+  });
+}
+function runJs(code,anchor){
+  var old=anchor.parentNode.querySelector(".runout");
+  if(old)old.remove();
+  var outEl=document.createElement("div");outEl.className="runout";
+  var logs=[];
+  var fakeConsole={log:function(){for(var i=0;i<arguments.length;i++)logs.push(typeof arguments[i]==="string"?arguments[i]:JSON.stringify(arguments[i]))},error:function(){fakeConsole.log.apply(null,arguments)},warn:function(){fakeConsole.log.apply(null,arguments)}};
+  try{
+    var fn=new Function("console",'"use strict";\n'+code);
+    fn(fakeConsole);
+    outEl.textContent=logs.length?logs.join("\n"):"✓ выполнено без вывода";
+  }catch(e){
+    outEl.textContent=(logs.length?logs.join("\n")+"\n":"")+"Ошибка: "+e.message;
+    outEl.classList.add("runerr");
+  }
+  anchor.parentNode.insertBefore(outEl,anchor.nextSibling);
+}
+
+var ATT=[]; /* [{name,type,dataUrl,size}] */
+function renderAttach(){
+  var row=$("attachRow");row.innerHTML="";
+  ATT.forEach(function(a,idx){
+    var d=document.createElement("div");d.className="aprev"+(a.dataUrl?"":" file");
+    if(a.dataUrl){var im=document.createElement("img");im.src=a.dataUrl;d.appendChild(im)}
+    else{d.textContent=a.name}
+    var rm=document.createElement("button");rm.className="rm";rm.textContent="✕";
+    rm.addEventListener("click",function(){ATT.splice(idx,1);renderAttach()});
+    d.appendChild(rm);row.appendChild(d);
+  });
+  var isVis=S.mode==="vision";
+  $("btnAttach").style.color=(isVis&&ATT.length===0)?"#ECECEC":"";
+}
+function handleFiles(files){
+  var arr=Array.prototype.slice.call(files);
+  arr.forEach(function(f){
+    if(/^image\//.test(f.type)){
+      var rd=new FileReader();
+      rd.onload=function(){ATT.push({name:f.name,type:f.type,size:f.size,dataUrl:rd.result});renderAttach()};
+      rd.readAsDataURL(f);
+    }else{
+      ATT.push({name:f.name,type:f.type,size:f.size,dataUrl:""});renderAttach();
+    }
+  });
+}
+
+function msgNode(m,chat){
+  var el=document.createElement("div");
+  el.className="msg "+(m.role==="user"?"user":"ko");
+  var av=document.createElement("div");av.className="mr";av.textContent=m.role==="user"?"Я":"N";
+  var mb=document.createElement("div");mb.className="mb";
+  var who=document.createElement("div");who.className="who";
+  who.textContent=m.role==="user"?(S.settings.name||"Ты")+" · "+m.time:(m.model||"NEURIX")+" · "+m.time;
+  mb.appendChild(who);
+  if(m.images&&m.images.length){
+    var th=document.createElement("div");th.className="thumbs";
+    m.images.forEach(function(u){var im=document.createElement("img");im.src=u;im.alt="вложение";th.appendChild(im)});
+    mb.appendChild(th);
+  }
+  if(m.files&&m.files.length){
+    m.files.forEach(function(f){var fc=document.createElement("span");fc.className="fchip";fc.textContent="📄 "+f.name+" · "+fmtSize(f.size);mb.appendChild(fc)});
+  }
+  var md=document.createElement("div");md.className="md";
+  if(m.role==="user"){md.textContent=m.text||""}
+  else{md.innerHTML=renderMarkdown(m.text||"");bindCodeBlocks(md)}
+  mb.appendChild(md);
+  el.appendChild(av);el.appendChild(mb);
+  return el;
+}
+function renderMsg(m,chat){
+  var n=msgNode(m,chat);
+  $("msgs").appendChild(n);
+  $("chatScroll").scrollTop=$("chatScroll").scrollHeight;
+  return n;
+}
+function addMsg(role,text,extra){
+  var c=activeChat();
+  if(!c)c=newChat(true);
+  var m={role:role,text:text,time:nowStr()};
+  if(extra&&extra.images)m.images=extra.images;
+  if(extra&&extra.files)m.files=extra.files;
+  if(extra&&extra.model)m.model=extra.model;
+  c.messages.push(m);
+  autoTitle(c);c.ts=Date.now();
+  saveChats();renderList();
+  return renderMsg(m,c);
+}
+function helloRefresh(){
+  var c=activeChat();
+  $("hello").style.display=(CHAT_MODES.indexOf(S.mode)>=0&&(!c||c.messages.length===0))?"":"none";
+}
+
+/* ---------- Pollinations: настоящий ИИ без ключей (как в первой NEXUS AI) ---------- */
+var P_OPENAI="https://text.pollinations.ai/openai";
+var P_TEXT="https://text.pollinations.ai";
+var APICTL=null,SENDING=false;
+function stopGen(){
+  if(APICTL){try{APICTL.abort()}catch(e){}}
+}
+function buildApiMessages(chat){
+  var sys=(MODES[chat.mode]?MODES[chat.mode].sys:MODES.chat.sys);
+  var AM=AIMODELS[S.model]||AIMODELS.core;
+  if(AM.sys)sys=(sys?sys+" ":"")+AM.sys;
+  var msgs=[{role:"system",content:sys}];
+  var hist=chat.messages.slice(-20);
+  for(var i=0;i<hist.length;i++){
+    var m=hist[i];
+    if(m.role==="user"&&m.images&&m.images.length){
+      var parts=[{type:"text",text:m.text||"Опиши изображение"}];
+      for(var k=0;k<m.images.length;k++)parts.push({type:"image_url",image_url:{url:m.images[k]}});
+      msgs.push({role:"user",content:parts});
+    }else{
+      msgs.push({role:m.role,content:m.text||""});
+    }
+  }
+  return msgs;
+}
+function apiStream(msgs,onDelta){
+  if(typeof fetch!=="function")return Promise.reject(new Error("нет соединения с сетью (fetch недоступен)"));
+  APICTL=(typeof AbortController!=="undefined")?new AbortController():null;
+  return fetch(P_OPENAI,{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({model:aiModelId(),messages:msgs,stream:true,referrer:"neurix-ai"}),
+    signal:APICTL?APICTL.signal:undefined
+  }).then(function(r){
+    if(!r.ok)return r.text().then(function(t){throw new Error("HTTP "+r.status+": "+String(t).slice(0,200))});
+    var rd=r.body.getReader(),dec=new TextDecoder(),buf="",res="";
+    function pump(){
+      return rd.read().then(function(c){
+        if(c.done)return res;
+        buf+=dec.decode(c.value,{stream:true});
+        var lines=buf.split("\n");buf=lines.pop();
+        for(var i=0;i<lines.length;i++){
+          var l=lines[i].trim();
+          if(!l||l.slice(0,5)!=="data:")continue;
+          var d=l.slice(5).trim();
+          if(d==="[DONE]")continue;
+          try{
+            var j=JSON.parse(d);
+            var dl=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;
+            if(dl){res+=dl;onDelta(res)}
+          }catch(e){}
+        }
+        return pump();
+      });
+    }
+    return pump();
+  }).catch(function(e){
+    /* честный запасной путь: простой GET-запрос без стрима */
+    if(/aborted/i.test(String(e&&e.message||e)))throw e;
+    return apiFallback(msgs,onDelta);
+  });
+}
+function apiFallback(msgs,onDelta){
+  var sys="";
+  for(var i=0;i<msgs.length;i++)if(msgs[i].role==="system")sys=msgs[i].content;
+  var last="";
+  for(var j=msgs.length-1;j>=0;j--){
+    if(msgs[j].role==="user"){
+      last=(typeof msgs[j].content==="string")?msgs[j].content:(msgs[j].content&&msgs[j].content[0]&&msgs[j].content[0].text)||"";
+      break;
+    }
+  }
+  if(!last)throw new Error("пустой запрос");
+  var url=P_TEXT+"/"+encodeURIComponent(last.slice(-700))+"?model="+encodeURIComponent(aiModelId())+"&referrer=neurix-ai"+(sys?"&system="+encodeURIComponent(sys):"");
+  return fetch(url).then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return r.text();
+  }).then(function(t){
+    if(!t)throw new Error("сервис вернул пустой ответ");
+    onDelta(t);
+    return t;
+  });
+}
+function send(){
+  if(SENDING)return;
+  var inp=$("inp");
+  var text=inp.value.trim();
+  if(!text&&!ATT.length)return;
+  var chat=activeChat()||newChat(true);
+  if(CHAT_MODES.indexOf(chat.mode)<0)chat.mode=S.mode;
+  var images=[],files=[];
+  ATT.forEach(function(a){
+    if(a.dataUrl)images.push(a.dataUrl);
+    else files.push({name:a.name,size:a.size});
+  });
+  ATT=[];renderAttach();
+  inp.value="";autoGrow();
+  addMsg("user",text||"(вложение)",{images:images,files:files});
+  helloRefresh();
+  /* настоящий ИИ: потоковый ответ от Pollinations */
+  SENDING=true;
+  var btn=$("btnSend");btn.classList.add("stop");btn.setAttribute("aria-label","Остановить");
+  btn.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="#ECECEC"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+  var holder=document.createElement("div");
+  holder.className="msg ko";
+  var curM=AIMODELS[S.model]||AIMODELS.core;
+  holder.innerHTML='<div class="mr">N</div><div class="mb"><div class="who">'+curM.name+' · '+nowStr()+'</div><div class="typing"><i></i><i></i><i></i></div></div>';
+  $("msgs").appendChild(holder);
+  $("chatScroll").scrollTop=$("chatScroll").scrollHeight;
+  var started=false,acc="";
+  var c2=activeChat();
+  apiStream(buildApiMessages(c2),function(full){
+    acc=full;
+    if(!started){started=true;holder.querySelector(".mb").innerHTML='<div class="who">'+curM.name+' · '+nowStr()+'</div><div class="md"></div>'}
+    var md=holder.querySelector(".md");
+    md.innerHTML=renderMarkdown(full);
+    $("chatScroll").scrollTop=$("chatScroll").scrollHeight;
+  }).then(function(res){
+    finish(res||acc);
+  }).catch(function(e){
+    var em=String(e&&e.message||e);
+    if(/aborted/i.test(em)){finish(acc||"_Остановлено._");return}
+    holder.remove();
+    addMsg("assistant","**Не удалось связаться с нейросетью ("+curM.name+").** Честная ошибка:\n\n```\n"+em+"\n```\nПроверь интернет и попробуй ещё раз — бесплатный сервис Pollinations иногда занят. История сообщений при этом сохранена.",{model:curM.name});
+  });
+  function finish(res){
+    SENDING=false;APICTL=null;
+    btn.classList.remove("stop");btn.setAttribute("aria-label","Отправить");
+    btn.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#ECECEC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+    holder.remove();
+    if(res)addMsg("assistant",res,{model:curM.name});
+    else addMsg("assistant","Пустой ответ от нейросети. Попробуй переспросить.",{model:curM.name});
+  }
+}
+function autoGrow(){
+  var inp=$("inp");
+  inp.style.height="auto";
+  inp.style.height=Math.min(inp.scrollHeight,180)+"px";
+}
+</script>
+<script>
+/* ================= studio: генерация изображений нейросетью Pollinations (без ключей) ================= */
+var ST_STYLES={
+  cinematic:"cinematic still, dramatic light, high detail, photorealistic",
+  abstract:"abstract art, bold composition, high detail",
+  nature:"nature photography, ultra detailed, natural light",
+  fantasy:"fantasy art, epic scene, highly detailed digital painting"
+};
+var ST_LAST=null;
+function studioUrl(prompt,style){
+  var p=prompt+", "+(ST_STYLES[style]||ST_STYLES.cinematic);
+  return "https://image.pollinations.ai/prompt/"+encodeURIComponent(p)+"?width=1024&height=1024&nologo=true&seed="+Math.floor(Math.random()*999999)+"&referrer=neurix-ai";
+}
+function studioRender(prompt){
+  if(!prompt){toast("Опиши, что нарисовать");return}
+  var style=$("stStyle").value;
+  var url=studioUrl(prompt,style);
+  ST_LAST=url;
+  var wrap=$("studioImgWrap");
+  wrap.dataset.done="1";
+  wrap.innerHTML="";
+  var status=document.createElement("div");
+  status.className="sub";
+  status.style.marginTop="8px";
+  status.textContent="Рисую «"+prompt+"»… нейросети нужно 10–30 секунд. Не закрывай вкладку.";
+  wrap.appendChild(status);
+  var img=document.createElement("img");
+  img.id="studioImg";
+  img.alt="Сгенерированное изображение";
+  img.style.display="none";
+  img.onload=function(){
+    status.textContent="Готово: «"+prompt+"» — сгенерировано нейросетью Pollinations.";
+    $("stDl").disabled=false;
+  };
+  img.onerror=function(){
+    status.textContent="Не удалось загрузить изображение — проверь интернет и нажми «Сгенерировать» ещё раз (сервис бесплатный и иногда занят).";
+  };
+  img.src=url;
+  wrap.appendChild(img);
+  return url;
+}
+function studioOpen(){
+  if(!ST_LAST)return;
+  window.open(ST_LAST,"_blank","noopener");
+  toast("Оригинал открывается в новой вкладке");
+}
+
+/* ================= plugins ================= */
+var PL_UNITS={
+  "км>миля":{k:0.621371}, "миля>км":{k:1.609344},
+  "кг>фунт":{k:2.2046226}, "фунт>кг":{k:0.45359237},
+  "c>f":function(v){return v*9/5+32}, "f>c":function(v){return (v-32)*5/9}
+};
+function pluginConvert(){
+  var v=parseFloat(String($("plCvVal").value).replace(",","."));
+  var from=$("plCvFrom").value,to=$("plCvTo").value;
+  var out=$("plCvOut");
+  if(isNaN(v)){out.textContent="Введи число.";return}
+  if(from===to){out.textContent="Выбери разные единицы.";return}
+  var key=from+">"+to,f=PL_UNITS[key];
+  if(!f){out.textContent="Пара «"+from+" → "+to+"» не поддерживается. Доступно: км↔миля, кг↔фунт, °C↔°F.";return}
+  var res=(typeof f==="function")?f(v):v*f.k;
+  out.textContent=v+" "+from+" = "+(Math.round(res*10000)/10000)+" "+to;
+}
+function genPassword(len){
+  var chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*-_+=";
+  var arr=new Uint32Array(len);
+  if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(arr);
+  else for(var i=0;i<len;i++)arr[i]=Math.floor(Math.random()*4294967296);
+  var s="";
+  for(var j=0;j<len;j++)s+=chars[arr[j]%chars.length];
+  return s;
+}
+function pluginPassword(){
+  var len=parseInt($("plPwLen").value,10);
+  if(!(len>=8&&len<=64)){pluginOut("plPwOut","Длина — от 8 до 64.");return}
+  pluginOut("plPwOut",genPassword(len));
+}
+function pluginOut(id,txt){$(id).textContent=txt}
+function pluginText(){
+  var t=$("plTxIn").value;
+  if(!t.trim()){pluginOut("plTxOut","Вставь текст.");return}
+  var words=t.trim().split(/\s+/).length;
+  var lines=t.split("\n").length;
+  pluginOut("plTxOut","Символов: "+t.length+" · без пробелов: "+t.replace(/\s/g,"").length+" · слов: "+words+" · строк: "+lines);
+}
+function pluginJson(){
+  var t=$("plJsIn").value.trim();
+  if(!t){pluginOut("plJsOut","Вставь JSON.");return}
+  try{pluginOut("plJsOut",JSON.stringify(JSON.parse(t),null,2))}
+  catch(e){pluginOut("plJsOut","Это не JSON — честная ошибка: "+e.message)}
+}
+function pluginRandom(){
+  var a=parseInt($("plRnMin").value,10),b=parseInt($("plRnMax").value,10);
+  if(isNaN(a)||isNaN(b)){pluginOut("plRnOut","Введи оба числа.");return}
+  if(a>b){var tmp=a;a=b;b=tmp}
+  var arr=new Uint32Array(1);
+  if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(arr);else arr[0]=Math.floor(Math.random()*4294967296);
+  pluginOut("plRnOut","Выпало: "+(a+arr[0]%(b-a+1)));
+}
+</script>
+<script>
+/* ================= init ================= */
+function exportAll(){
+  dlFile("neurix-backup.json",JSON.stringify({exported:new Date().toISOString(),chats:S.chats,profile:{name:S.settings.name}},null,2),"application/json");
+  toast("Резервная копия скачивается");
+}
+function wipeAll(){
+  if(!confirm("Удалить всю историю и настройки? Действие необратимо."))return;
+  localStorage.removeItem("nx_chats");
+  localStorage.removeItem("nx_active");
+  localStorage.removeItem("nx_settings");
+  S.chats=[];S.active=null;S.settings={name:""};
+  renderProfile();renderList();openActive();closeModal();
+  toast("Всё стёрто");
+}
+function koInit(){
+  /* sidebar */
+  $("btnNew").addEventListener("click",function(){newChat()});
+  $("inpSearch").addEventListener("input",renderList);
+  $("profBtn").addEventListener("click",function(){openModal();closeSide()});
+  $("btnBurger").addEventListener("click",function(){
+    if($("side").classList.contains("open"))closeSide();else openSide();
+  });
+  $("overlay").addEventListener("click",closeSide);
+
+  /* modes */
+  var tabs=document.querySelectorAll("#top .tab");
+  for(var i=0;i<tabs.length;i++)tabs[i].addEventListener("click",function(){setMode(this.dataset.m);closeSide()});
+
+  /* composer */
+  var inp=$("inp");
+  inp.addEventListener("input",autoGrow);
+  inp.addEventListener("keydown",function(e){
+    if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}
+  });
+  $("btnSend").addEventListener("click",function(){if(SENDING)stopGen();else send()});
+  $("btnAttach").addEventListener("click",function(){$("fileInp").click()});
+  $("fileInp").addEventListener("change",function(){
+    handleFiles(this.files);this.value="";
+    if(S.mode!=="vision"&&CHAT_MODES.indexOf(S.mode)>=0)setMode("vision");
+  });
+  var ta=$("inp");
+  ta.addEventListener("paste",function(e){
+    try{
+      var items=(e.clipboardData||{}).items||[];
+      for(var i=0;i<items.length;i++){
+        if(/^image\//.test(items[i].type)){handleFiles([items[i].getAsFile()]);break}
+      }
+    }catch(err){}
+  });
+
+  /* modal */
+  $("btnSaveSet").addEventListener("click",function(){
+    S.settings.name=$("setName").value.trim();
+    saveSettings();renderProfile();closeModal();
+    toast("Сохранено");
+  });
+  $("btnCloseSet").addEventListener("click",closeModal);
+  $("modalWrap").addEventListener("click",function(e){if(e.target===this)closeModal()});
+  $("btnExportAll").addEventListener("click",exportAll);
+  $("btnWipe").addEventListener("click",wipeAll);
+
+  /* studio */
+  $("stGen").addEventListener("click",function(){
+    var p=$("stPrompt").value.trim();
+    if(!p){toast("Опиши, что нарисовать");return}
+    studioRender(p);
+  });
+  $("stPrompt").addEventListener("keydown",function(e){if(e.key==="Enter")$("stGen").click()});
+  $("stDl").addEventListener("click",studioOpen);
+  $("stStyle").addEventListener("change",function(){var p=$("stPrompt").value.trim();if(p)studioRender(p)});
+
+  /* plugins */
+  $("plCvGo").addEventListener("click",pluginConvert);
+  $("plPwGo").addEventListener("click",pluginPassword);
+  $("plTxGo").addEventListener("click",pluginText);
+  $("plJsGo").addEventListener("click",pluginJson);
+  $("plRnGo").addEventListener("click",pluginRandom);
+
+  /* model switcher (sidebar + top bar) */
+  $("modelBtn").addEventListener("click",function(e){
+    e.stopPropagation();
+    var mm=$("modelMenu");
+    if(mm.classList.contains("on"))mm.classList.remove("on");
+    else openModelMenu(mm,this);
+  });
+  var mbt=$("modelBtnTop");
+  if(mbt)mbt.addEventListener("click",function(e){
+    e.stopPropagation();
+    var mt=$("modelMenuTop");
+    if(mt.classList.contains("on"))mt.classList.remove("on");
+    else openModelMenu(mt,this);
+  });
+  document.addEventListener("click",function(e){
+    var mm=$("modelMenu"),mt=$("modelMenuTop");
+    if(mm.classList.contains("on")&&!mm.contains(e.target)&&e.target!==$("modelBtn"))mm.classList.remove("on");
+    if(mt&&mt.classList.contains("on")&&!mt.contains(e.target)&&e.target!==$("modelBtnTop"))mt.classList.remove("on");
+  });
+
+  /* boot */
+  renderProfile();
+  renderModelBtn();
+  renderModelMenu();
+  renderList();
+  if(!S.active&&S.chats.length)S.active=S.chats[0].id;
+  setMode("chat");
+  autoGrow();
+}
+window.NEURIX={
+  v:"2.1",
+  state:S,
+  ready:function(){return !!window.NEURIX},
+  newChat:newChat,
+  renderList:renderList,
+  renderMarkdown:renderMarkdown,
+  bindCodeBlocks:bindCodeBlocks,
+  runJs:runJs,
+  setMode:setMode,
+  genPassword:genPassword,
+  studioUrl:studioUrl,
+  buildApiMessages:buildApiMessages,
+  apiStream:apiStream,
+  AIMODELS:AIMODELS,
+  setAIModel:setAIModel,
+  aiModelId:aiModelId,
+  renderModelMenu:renderModelMenu
+};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",koInit);
+else koInit();
+</script>
+</body>
+</html>
