@@ -33,7 +33,7 @@ a{color:var(--tx)}
 #modelBtn,#modelBtnTop{display:flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:99px;color:var(--dim);font-size:12px;white-space:nowrap}
 #modelBtn:hover,#modelBtnTop:hover{color:var(--tx);border-color:var(--line2)}
 #modelBtn b,#modelBtnTop b{color:var(--tx);font-weight:600}
-#modelMenu,#modelMenuTop{position:absolute;top:calc(100% + 6px);right:0;width:290px;background:var(--pan);border:1px solid var(--line2);border-radius:12px;padding:6px;display:none;z-index:30;box-shadow:0 12px 32px #000c}
+#modelMenu,#modelMenuTop{position:fixed;background:var(--pan);border:1px solid var(--line2);border-radius:14px;padding:6px;display:none;z-index:70;box-shadow:0 16px 48px #000d;max-height:min(420px,70vh);overflow-y:auto}
 #modelMenu.on,#modelMenuTop.on{display:block}
 .mmi{display:flex;gap:10px;width:100%;padding:10px;border-radius:8px;text-align:left;align-items:flex-start}
 .mmi:hover,.mmi.on{background:var(--pan2)}
@@ -41,7 +41,7 @@ a{color:var(--tx)}
 .mtx{min-width:0}
 .mtx b{display:block;font-size:13.5px;font-weight:600}
 .mtx span{display:block;font-size:12px;color:var(--dim2);line-height:1.35}
-.mmx{font-size:11px;color:var(--dim2);border:1px solid var(--line);border-radius:99px;padding:1px 7px;margin-left:auto;flex:none;margin-top:3px}
+.mmx{margin-left:auto;flex:none;color:var(--tx);display:flex;align-items:center;margin-top:2px}
 #btnBurger{display:none;padding:6px;border-radius:var(--rs)}
 #btnBurger:hover{background:var(--pan2)}
 #btnNew{margin:12px 12px 8px;display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 24px);padding:10px;background:var(--pan2);border:1px solid var(--line2);border-radius:var(--r);font-weight:600}
@@ -197,7 +197,6 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   #top{padding:8px 10px;gap:5px}
   #btnBurger{padding:10px}
   #modelBtn,#modelBtnTop{padding:7px 11px;font-size:12.5px;min-height:36px}
-  #modelMenu,#modelMenuTop{width:min(300px,calc(100vw - 24px));right:8px}
   .mmi{padding:12px 10px}
   .mic{width:32px;height:32px}
   .mtx b{font-size:14.5px}
@@ -452,6 +451,21 @@ function closeModelMenus(){
   $("modelMenu").classList.remove("on");
   var t2=$("modelMenuTop");if(t2)t2.classList.remove("on");
 }
+function openModelMenu(menu,btn){
+  closeModelMenus();
+  renderModelMenu();
+  var vw=window.innerWidth||document.documentElement.clientWidth;
+  var w=Math.min(300,vw-16);
+  menu.style.width=w+"px";
+  var r=btn.getBoundingClientRect();
+  var top=r.bottom+6;
+  var mh=menu.offsetHeight||0;
+  if(top+Math.min(mh||200,300)>(window.innerHeight||800))top=Math.max(8,r.top-6-(mh||200));
+  menu.style.top=top+"px";
+  var left=Math.min(Math.max(8,r.right-w),vw-w-8);
+  menu.style.left=left+"px";
+  menu.classList.add("on");
+}
 function renderModelMenu(){
   var boxes=["modelMenu","modelMenuTop"];
   for(var bi=0;bi<boxes.length;bi++){
@@ -462,7 +476,7 @@ function renderModelMenu(){
       var it=document.createElement("button");
       it.className="mmi"+(id===S.model?" on":"");
       it.setAttribute("role","menuitem");
-      it.innerHTML='<span class="mic">'+iconFor(id)+'</span><span class="mtx"><b>'+M.name+'</b><span>'+M.desc+'</span></span>'+(id===S.model?'<span class="mmx">выбрана</span>':'');
+      it.innerHTML='<span class="mic">'+iconFor(id)+'</span><span class="mtx"><b>'+M.name+'</b><span>'+M.desc+'</span></span>'+(id===S.model?'<span class="mmx"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ECECEC" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>':'');
       it.addEventListener("click",function(e){e.stopPropagation();setAIModel(id);closeModelMenus()});
       box.appendChild(it);
     });
@@ -1055,13 +1069,17 @@ function koInit(){
 
   /* model switcher (sidebar + top bar) */
   $("modelBtn").addEventListener("click",function(e){
-    e.stopPropagation();closeModelMenus();
-    $("modelMenu").classList.toggle("on");
+    e.stopPropagation();
+    var mm=$("modelMenu");
+    if(mm.classList.contains("on"))mm.classList.remove("on");
+    else openModelMenu(mm,this);
   });
   var mbt=$("modelBtnTop");
   if(mbt)mbt.addEventListener("click",function(e){
-    e.stopPropagation();closeModelMenus();
-    $("modelMenuTop").classList.toggle("on");
+    e.stopPropagation();
+    var mt=$("modelMenuTop");
+    if(mt.classList.contains("on"))mt.classList.remove("on");
+    else openModelMenu(mt,this);
   });
   document.addEventListener("click",function(e){
     var mm=$("modelMenu"),mt=$("modelMenuTop");
