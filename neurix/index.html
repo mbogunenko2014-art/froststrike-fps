@@ -28,6 +28,19 @@ a{color:var(--tx)}
 #logo{display:flex;align-items:center;gap:9px}
 #logo svg{display:block}
 #logo .nm{font-weight:700;letter-spacing:2.5px;font-size:14px}
+#modelWrap{position:relative;margin-left:auto}
+#modelBtn{display:flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:99px;color:var(--dim);font-size:12px;white-space:nowrap}
+#modelBtn:hover{color:var(--tx);border-color:var(--line2)}
+#modelBtn b{color:var(--tx);font-weight:600}
+#modelMenu{position:absolute;top:calc(100% + 6px);right:0;width:290px;background:var(--pan);border:1px solid var(--line2);border-radius:12px;padding:6px;display:none;z-index:30;box-shadow:0 12px 32px #000c}
+#modelMenu.on{display:block}
+.mmi{display:flex;gap:10px;width:100%;padding:10px;border-radius:8px;text-align:left;align-items:flex-start}
+.mmi:hover,.mmi.on{background:var(--pan2)}
+.mic{flex:none;width:26px;height:26px;border:1px solid var(--line);border-radius:7px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.mtx{min-width:0}
+.mtx b{display:block;font-size:13.5px;font-weight:600}
+.mtx span{display:block;font-size:12px;color:var(--dim2);line-height:1.35}
+.mmx{font-size:11px;color:var(--dim2);border:1px solid var(--line);border-radius:99px;padding:1px 7px;margin-left:auto;flex:none;margin-top:3px}
 #btnBurger{display:none;padding:6px;border-radius:var(--rs)}
 #btnBurger:hover{background:var(--pan2)}
 #btnNew{margin:12px 12px 8px;display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 24px);padding:10px;background:var(--pan2);border:1px solid var(--line2);border-radius:var(--r);font-weight:600}
@@ -188,6 +201,10 @@ a{color:var(--tx)}
           <path d="M8.5 18V8l9 10V8" fill="none" stroke="#ECECEC" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <span class="nm">NEURIX</span>
+      </div>
+      <div id="modelWrap">
+        <button id="modelBtn" aria-haspopup="menu" aria-label="Выбор модели"></button>
+        <div id="modelMenu" role="menu"></div>
       </div>
     </div>
     <button id="btnNew">
@@ -363,10 +380,47 @@ var MODES={
 };
 var CHAT_MODES=["chat","code","vision"];
 
+/* Три реальные модели нейросети Pollinations (API без ключей) */
+var AIMODELS={
+  flash:{name:"NEURIX Flash",short:"Flash",desc:"Быстрая: повседневные вопросы, переводы, короткие ответы",pmodel:"openai-fast",sys:"Отвечай кратко и быстро."},
+  core:{name:"NEURIX Core",short:"Core",desc:"Универсальная: общение, код, анализ. По умолчанию",pmodel:"openai",sys:""},
+  ultra:{name:"NEURIX Ultra",short:"Ultra",desc:"Продвинутая: глубокие рассуждения, многоэтапные задачи",pmodel:"openai-reasoning",sys:"Рассуждай глубоко и структурированно, давай подробные развёрнутые ответы."}
+};
+function iconFor(id){
+  if(id==="flash")return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ECECEC" stroke-width="2" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>';
+  if(id==="ultra")return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ECECEC" stroke-width="2" stroke-linejoin="round"><path d="M12 2 22 8l-10 6L2 8l10-6z"/><path d="m2 14 10 6 10-6"/></svg>';
+  return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ECECEC" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="3"/></svg>';
+}
+function aiModelId(){return (AIMODELS[S.model]||AIMODELS.core).pmodel}
+function setAIModel(id){
+  if(!AIMODELS[id])return;
+  S.model=id;DB.set("nx_model",id);
+  renderModelBtn();renderModelMenu();
+  toast("Модель: "+AIMODELS[id].name);
+}
+function renderModelBtn(){
+  var M=AIMODELS[S.model]||AIMODELS.core;
+  $("modelBtn").innerHTML=iconFor(S.model)+"<b>"+M.short+"</b>"+
+    '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#6B6B6B" stroke-width="2.5" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>';
+}
+function renderModelMenu(){
+  var box=$("modelMenu");box.innerHTML="";
+  Object.keys(AIMODELS).forEach(function(id){
+    var M=AIMODELS[id];
+    var it=document.createElement("button");
+    it.className="mmi"+(id===S.model?" on":"");
+    it.setAttribute("role","menuitem");
+    it.innerHTML='<span class="mic">'+iconFor(id)+'</span><span class="mtx"><b>'+M.name+'</b><span>'+M.desc+'</span></span>'+(id===S.model?'<span class="mmx">выбрана</span>':'');
+    it.addEventListener("click",function(e){e.stopPropagation();setAIModel(id);$("modelMenu").classList.remove("on")});
+    box.appendChild(it);
+  });
+}
+
 var S={
   chats:DB.get("nx_chats",[]),
   active:DB.get("nx_active",null),
   mode:"chat",
+  model:DB.get("nx_model","core"),
   settings:DB.get("nx_settings",{name:""})
 };
 function saveChats(){DB.set("nx_chats",S.chats);DB.set("nx_active",S.active)}
@@ -586,7 +640,7 @@ function msgNode(m,chat){
   var av=document.createElement("div");av.className="mr";av.textContent=m.role==="user"?"Я":"N";
   var mb=document.createElement("div");mb.className="mb";
   var who=document.createElement("div");who.className="who";
-  who.textContent=m.role==="user"?(S.settings.name||"Ты")+" · "+m.time:"NEURIX · "+m.time;
+  who.textContent=m.role==="user"?(S.settings.name||"Ты")+" · "+m.time:(m.model||"NEURIX")+" · "+m.time;
   mb.appendChild(who);
   if(m.images&&m.images.length){
     var th=document.createElement("div");th.className="thumbs";
@@ -615,6 +669,7 @@ function addMsg(role,text,extra){
   var m={role:role,text:text,time:nowStr()};
   if(extra&&extra.images)m.images=extra.images;
   if(extra&&extra.files)m.files=extra.files;
+  if(extra&&extra.model)m.model=extra.model;
   c.messages.push(m);
   autoTitle(c);c.ts=Date.now();
   saveChats();renderList();
@@ -633,7 +688,10 @@ function stopGen(){
   if(APICTL){try{APICTL.abort()}catch(e){}}
 }
 function buildApiMessages(chat){
-  var msgs=[{role:"system",content:MODES[chat.mode]?MODES[chat.mode].sys:MODES.chat.sys}];
+  var sys=(MODES[chat.mode]?MODES[chat.mode].sys:MODES.chat.sys);
+  var AM=AIMODELS[S.model]||AIMODELS.core;
+  if(AM.sys)sys=(sys?sys+" ":"")+AM.sys;
+  var msgs=[{role:"system",content:sys}];
   var hist=chat.messages.slice(-20);
   for(var i=0;i<hist.length;i++){
     var m=hist[i];
@@ -653,7 +711,7 @@ function apiStream(msgs,onDelta){
   return fetch(P_OPENAI,{
     method:"POST",
     headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({model:"openai",messages:msgs,stream:true,referrer:"neurix-ai"}),
+    body:JSON.stringify({model:aiModelId(),messages:msgs,stream:true,referrer:"neurix-ai"}),
     signal:APICTL?APICTL.signal:undefined
   }).then(function(r){
     if(!r.ok)return r.text().then(function(t){throw new Error("HTTP "+r.status+": "+String(t).slice(0,200))});
@@ -695,7 +753,7 @@ function apiFallback(msgs,onDelta){
     }
   }
   if(!last)throw new Error("пустой запрос");
-  var url=P_TEXT+"/"+encodeURIComponent(last.slice(-700))+"?model=openai&referrer=neurix-ai"+(sys?"&system="+encodeURIComponent(sys):"");
+  var url=P_TEXT+"/"+encodeURIComponent(last.slice(-700))+"?model="+encodeURIComponent(aiModelId())+"&referrer=neurix-ai"+(sys?"&system="+encodeURIComponent(sys):"");
   return fetch(url).then(function(r){
     if(!r.ok)throw new Error("HTTP "+r.status);
     return r.text();
@@ -727,14 +785,15 @@ function send(){
   btn.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="#ECECEC"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
   var holder=document.createElement("div");
   holder.className="msg ko";
-  holder.innerHTML='<div class="mr">N</div><div class="mb"><div class="who">NEURIX · '+nowStr()+'</div><div class="typing"><i></i><i></i><i></i></div></div>';
+  var curM=AIMODELS[S.model]||AIMODELS.core;
+  holder.innerHTML='<div class="mr">N</div><div class="mb"><div class="who">'+curM.name+' · '+nowStr()+'</div><div class="typing"><i></i><i></i><i></i></div></div>';
   $("msgs").appendChild(holder);
   $("chatScroll").scrollTop=$("chatScroll").scrollHeight;
   var started=false,acc="";
   var c2=activeChat();
   apiStream(buildApiMessages(c2),function(full){
     acc=full;
-    if(!started){started=true;holder.querySelector(".mb").innerHTML='<div class="who">NEURIX · '+nowStr()+'</div><div class="md"></div>'}
+    if(!started){started=true;holder.querySelector(".mb").innerHTML='<div class="who">'+curM.name+' · '+nowStr()+'</div><div class="md"></div>'}
     var md=holder.querySelector(".md");
     md.innerHTML=renderMarkdown(full);
     $("chatScroll").scrollTop=$("chatScroll").scrollHeight;
@@ -744,15 +803,15 @@ function send(){
     var em=String(e&&e.message||e);
     if(/aborted/i.test(em)){finish(acc||"_Остановлено._");return}
     holder.remove();
-    addMsg("assistant","**Не удалось связаться с нейросетью.** Честная ошибка:\n\n```\n"+em+"\n```\nПроверь интернет и попробуй ещё раз — бесплатный сервис Pollinations иногда занят. История сообщений при этом сохранена.");
+    addMsg("assistant","**Не удалось связаться с нейросетью ("+curM.name+").** Честная ошибка:\n\n```\n"+em+"\n```\nПроверь интернет и попробуй ещё раз — бесплатный сервис Pollinations иногда занят. История сообщений при этом сохранена.",{model:curM.name});
   });
   function finish(res){
     SENDING=false;APICTL=null;
     btn.classList.remove("stop");btn.setAttribute("aria-label","Отправить");
     btn.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#ECECEC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
     holder.remove();
-    if(res)addMsg("assistant",res);
-    else addMsg("assistant","Пустой ответ от нейросети. Попробуй переспросить.");
+    if(res)addMsg("assistant",res,{model:curM.name});
+    else addMsg("assistant","Пустой ответ от нейросети. Попробуй переспросить.",{model:curM.name});
   }
 }
 function autoGrow(){
@@ -941,15 +1000,27 @@ function koInit(){
   $("plJsGo").addEventListener("click",pluginJson);
   $("plRnGo").addEventListener("click",pluginRandom);
 
+  /* model switcher */
+  $("modelBtn").addEventListener("click",function(e){
+    e.stopPropagation();
+    $("modelMenu").classList.toggle("on");
+  });
+  document.addEventListener("click",function(e){
+    var mm=$("modelMenu");
+    if(mm.classList.contains("on")&&!mm.contains(e.target)&&e.target!==$("modelBtn"))mm.classList.remove("on");
+  });
+
   /* boot */
   renderProfile();
+  renderModelBtn();
+  renderModelMenu();
   renderList();
   if(!S.active&&S.chats.length)S.active=S.chats[0].id;
   setMode("chat");
   autoGrow();
 }
 window.NEURIX={
-  v:"2.0",
+  v:"2.1",
   state:S,
   ready:function(){return !!window.NEURIX},
   newChat:newChat,
@@ -961,7 +1032,11 @@ window.NEURIX={
   genPassword:genPassword,
   studioUrl:studioUrl,
   buildApiMessages:buildApiMessages,
-  apiStream:apiStream
+  apiStream:apiStream,
+  AIMODELS:AIMODELS,
+  setAIModel:setAIModel,
+  aiModelId:aiModelId,
+  renderModelMenu:renderModelMenu
 };
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",koInit);
 else koInit();
